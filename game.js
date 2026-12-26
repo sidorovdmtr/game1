@@ -18,6 +18,7 @@ function layer(k,i=look[k][0],back=false,c=look[k][1]){
  return (paint(c)+groups[k][3](i,back)).replaceAll('cloth',id)
 }
 function draw(){
+ window.dispatchEvent(new CustomEvent("outfit",{detail:look}))
  $('#doll').innerHTML='<svg viewBox="0 0 300 700" aria-label="Героиня">'+
  gradient('skin',['#d77b62','#ffbf98','#ffceaa','#ffb18d','#cc7256'])+
  oval(150,681,119,16,'#55224455')+legs+(look[3][0]===1?layer(2)+layer(3):layer(3)+layer(2))+
