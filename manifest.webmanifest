@@ -1,0 +1,15 @@
+{
+  "name": "Мир моды",
+  "short_name": "Мир моды",
+  "lang": "ru",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fff8f4",
+  "theme_color": "#fbd8de",
+  "icons": [
+    {"src":"icons/mode-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"icons/mode-512.png","sizes":"512x512","type":"image/png"}
+  ]
+}
