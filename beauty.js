@@ -115,30 +115,72 @@ function extra(k,i,color){
  return c.canvas
 }
 const staging=surface(640,1254)
+// Local coordinates are fractions of the hat illustration. The front edge
+// separates the underside behind the hair from the visible brim.
+const hats=[
+ {width:190,edge:.79,opening:.32,front:'M0 0H1V1H.84Q.78 .58 .16 .98H0Z'},
+ {width:267,edge:.68,opening:.29,front:'M0 0H1V.72Q.98 .54 .808 .613L.84 .8L.727 .974L.707 .66L.64 .68L.636 .87L.57 .776L.502 .844L.517 .696C.26 .66 .085 .47 0 .71Z'},
+ {width:171,edge:.84,opening:.42,front:'M0 0H1V1H0Z'}
+]
+// Crown volume for waves, tied hair and tails on each portrait.
+const volume=[
+ [1.09,.98,1.04],[1.08,1,1.06],[1.13,1,1.06],
+ [1.08,.99,1.04],[1,.96,1.02],[1.16,1.03,1.09],[1.04,.98,1.03]
+]
+function wearHat(base,height){
+ const [i,color,size]=look[11],style=look[0][0]
+ const hat=hats[i],img=extra(11,i,color)
+ const eyes=1254-height+(base?models[hero].eyes*height/512:143)
+ const fit=[.94,1,1.15][base]*volume[hero][style]
+ // Keep the opening fitted even at the ends of the accessory slider.
+ const w=hat.width*fit*(1+(size-100)*.004)
+ const h=w*img.height/img.width
+ const top=eyes-[43,61,36][i]*fit-h*hat.edge
+ const left=320-w/2
+ staging.clearRect(0,0,640,1254)
+ staging.drawImage(output.canvas,0,0)
+ output.clearRect(0,0,640,1254)
+ const scale=1254/(1254+Math.max(0,6-top))
+ output.save()
+ output.translate(320,1254)
+ output.scale(scale,scale)
+ output.translate(-320,-1254)
+ output.drawImage(img,left,top,w,h)
+ output.save()
+ output.translate(left,top)
+ output.scale(w,h)
+ // Tuck the bun or crown inside the opening, releasing curls at the temples.
+ const a=hat.opening,b=hat.edge,drop=style===1?.59:.51
+ const mask=new Path2D(`M.3 .42H.7 L${.5+a} ${b-.05}
+ C${.5+a} ${b+.12} ${.5+a+.21} ${b+.19} ${.5+a+.18} ${b+.29}
+ Q1.16 ${b+.39} 1.5 ${b+drop}
+ H4V15H-3V${b+drop}H-.5
+ Q-.16 ${b+.39} ${.5-a-.18} ${b+.29}
+ C${.5-a-.21} ${b+.19} ${.5-a} ${b+.12} ${.5-a} ${b-.05}Z`)
+ output.clip(mask)
+ output.drawImage(staging.canvas,-left/w,-top/h,640/w,1254/h)
+ output.restore()
+ const front=surface(img.width,img.height)
+ front.scale(img.width,img.height)
+ front.clip(new Path2D(hat.front))
+ front.drawImage(img,0,0,1,1)
+ output.shadowColor='rgba(55,20,34,.38)'
+ output.shadowBlur=8
+ output.shadowOffsetY=6
+ output.drawImage(front.canvas,left,top,w,h)
+ output.restore()
+ return scale
+}
 function finishLook(){
  const base=bodyType(),height=base===1?1140:1254
- for(const k of [11,12]){
-  const [i,color,size]=look[k]
-  if(i<0)continue
-  const img=extra(k,i,color)
-  const width=(k===11?[203,256,178][i]:143)*size/100
-  const h=width*img.height/img.width
-  const x=k===11?320:[497,472,505][base]
-  const y=k===11?1254-height+([143,70,76][base]*(base?height/512:1))-39:[415,1254-height+height*.55,685][base]
-  if(k===11){
-   const top=y-h*.9
-   const margin=Math.max(0,6-top)
-   staging.clearRect(0,0,640,1254)
-   staging.drawImage(output.canvas,0,0)
-   output.clearRect(0,0,640,1254)
-   const scale=1254/(1254+margin)
-   output.save()
-   output.translate(320,1254)
-   output.scale(scale,scale)
-   output.translate(-320,-1254)
-   output.drawImage(staging.canvas,0,0)
-   output.drawImage(img,x-width/2,top,width,h)
-   output.restore()
-  }else output.drawImage(img,x-width/2,y,width,h)
- }
+ const scale=look[11][0]>=0?wearHat(base,height):1
+ const [i,color,size]=look[12]
+ if(i<0)return
+ const img=extra(12,i,color),width=143*size/100
+ output.save()
+ output.translate(320,1254)
+ output.scale(scale,scale)
+ output.translate(-320,-1254)
+ output.drawImage(img,[497,472,505][base],[415,1254-height+height*.55,685][base],width,width*img.height/img.width)
+ output.restore()
 }
