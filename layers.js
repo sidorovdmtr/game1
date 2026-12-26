@@ -81,7 +81,6 @@ function layer(k,i,color){
  }
  const fabric=color&&k!==0&&recolor(ctx,k,i,color)
  if(k<4)paintSkin(ctx,k,i,color,fabric)
- printFabric(ctx,k,fabric)
  return ctx.canvas
 }
 function recolor(ctx,k,i,c){
@@ -144,6 +143,5 @@ function garment(n,color){
   ctx.putImageData(pixels,0,0)
  }
  paintSkin(ctx,8,n,null,fabric)
- printFabric(ctx,8+Math.floor(n/3),fabric)
  return ctx.canvas
 }

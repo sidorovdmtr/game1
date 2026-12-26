@@ -132,3 +132,6 @@ nav button{overflow-wrap:anywhere}
 section{container-type:size}
 #portrait,section.close #doll{display:none}
 section.close #portrait{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(158cqh,188cqw);height:auto}
+#colors .lip-color{appearance:none;width:100%;height:22px;border-radius:20px;aspect-ratio:auto;padding:0;border:2px solid white;max-width:none;cursor:ew-resize}
+.lip-color::-webkit-slider-thumb{appearance:none;width:26px;height:26px;border:4px solid white;box-shadow:0 1px 6px #38102999;border-radius:50%;background:transparent}
+.lip-color::-moz-range-thumb{width:20px;height:20px;border:4px solid white;border-radius:50%;background:transparent}

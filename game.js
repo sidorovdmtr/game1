@@ -42,7 +42,7 @@ function select(k,i){
   if(slot(k)===1||slot(k)===2||isSet(k))for(let j=8;j<=10;j++)look[j][0]=-1
   for(let j=4;j<groups.length;j++)if(slot(j)===slot(k)&&j!==k)look[j][0]=-1
  }
- look[k]=[i,null,look[k][2]]
+ look[k]=[i,k===15?(look[k][1]||shades[15][0]):null,look[k][2]]
 }
 function product(k,i,c){
  return k>=8?garment((k-8)*3+i,c):layer(k,i,c)
@@ -110,6 +110,7 @@ function render(){
  draw()
  $("#size").hidden=!(tab>=39||[4,5,6,11,12].includes(tab))||index<0
  $('#size input').value=size
+ if(tab===15)return lipSlider(index,color)
  const palette=shades[tab]|| (tab===0?['#422633','#824731','#d57940','#e5b874','#f5dca0','#e386a0','#9178ce']:['#ad74d5','#e890b2','#ce485e','#e7b45b','#69bda3','#6987bb','#423852'])
  for(const c of [null,...palette]){
   const el=button('#colors',c||'Оригинал',color===c,()=>change(()=>look[tab][1]=c))
@@ -197,3 +198,35 @@ $('#skin').oninput=e=>{
 }
 $('#skin').onchange=()=>{sliding=false;render()}
 $('#resetSkin').onclick=()=>change(()=>look[7][0]=defaults[hero])
+
+function lipSlider(index,color){
+ const stops=['#f8b1aa','#d77d67','#ce4f67','#eb2848','#bb1730','#ac2b78','#793365','#571f30','#54221d']
+ const gradient=stops.map(rgbOf)
+ const sample=v=>{
+  const j=Math.min(stops.length-2,Math.floor(v/20)),t=v/20-j
+  return '#'+gradient[j].map((n,k)=>Math.round(n+(gradient[j+1][k]-n)*t).toString(16).padStart(2,'0')).join('')
+ }
+ const slider=document.createElement('input')
+ slider.type='range'
+ slider.max=20*(stops.length-1)
+ slider.className='lip-color'
+ slider.setAttribute('aria-label','Цвет губ')
+ slider.style.background='linear-gradient(to right,'+stops.join(',')+')'
+ const current=rgbOf(color||shades[15][Math.max(0,index)])
+ let distance=Infinity
+ for(let v=0;v<=slider.max;v++){
+  const d=rgbOf(sample(v)).reduce((sum,n,k)=>sum+(current[k]-n)**2,0)
+  if(d<distance){distance=d;slider.value=v}
+ }
+ let changing=false
+ slider.oninput=()=>{
+  if(!changing)past.push(structuredClone(look))
+  changing=true
+  look[15]=[Math.max(0,index),sample(+slider.value),100]
+  $('#undo').disabled=false
+  $('#status').textContent='Есть несохранённые изменения'
+  draw()
+ }
+ slider.onchange=()=>{changing=false;render()}
+ $('#colors').append(slider)
+}

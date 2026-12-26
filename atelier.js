@@ -44,12 +44,12 @@ function compose(fitting=false,close=false){
 }
 const cards=new Map()
 function preview(k,i){
- const key=JSON.stringify([hero,k,i,look.map((v,j)=>j===k&&v[0]!==i?null:v)])
+ const key=JSON.stringify([hero,k,i,look.map((v,j)=>j===k&&k===15?v[1]:j===k&&v[0]!==i?null:v)])
  if(cards.has(key))return cards.get(key)
  const saved=look,c=surface(180,160)
  look=saved.map(v=>v.slice())
  try{
-  const color=look[k][0]===i?look[k][1]:null
+  const color=k===15?look[k][1]||shades[15][0]:look[k][0]===i?look[k][1]:null
   select(k,i);look[k][1]=color
   if(k===0||k===6)look[11][0]=-1
   if([1,2].includes(slot(k))||isSet(k)||k===19)for(const j of [27,28,29])look[j][0]=-1
@@ -58,7 +58,8 @@ function preview(k,i){
   compose(k===18||k===19)
   const [x,y,w]=frame(k)
   const h=bodyType()===1?1140:1254,s=h/512
-  c.drawImage(output.canvas,320+(x-w/2)*s,1254-h+(y-w/2)*s,w*s,w*s,10,0,160,160)
+  if(k===15)c.drawImage(hdFace.canvas,115,220+10*faceFit().mouth-133,330,264,0,8,180,144)
+  else c.drawImage(output.canvas,320+(x-w/2)*s,1254-h+(y-w/2)*s,w*s,w*s,10,0,160,160)
  }finally{look=saved}
  cards.set(key,c.canvas)
  if(cards.size>48)cards.delete(cards.keys().next().value)
@@ -74,7 +75,7 @@ function frame(k){
  if(k===19||k===39||k===40)return [0,a.neck+31,115]
  if(k===42||k===44)return [...a.wrist,58]
  if(k===11||k===41)return [0,a.eye-3,172]
- if(k===12)return [[71,81,92][bodyType()],[221,315,328][bodyType()],105]
+ if(k===12)return [[39,69,80][bodyType()],[223,306,321][bodyType()],110]
  if(k===17||slot(k)===3)return [0,442,168]
  if(slot(k)===1)return [0,a.waist-32,210]
  if(slot(k)===2)return [0,313,282]
@@ -99,16 +100,19 @@ function haircut(img){
   original()
   if(i===5){
    c.scale(-1,1)
-   clip(c,'M0 0H90V170H23L26 84L20 44L0 30Z',original)
+   clip(c,`M0 0H90V170H24L29 ${eye+12}L26 ${eye-15}L0 ${eye-30}Z`,original)
   }
   if(i===4||i===7){
+   c.save()
+   const cheek=faceFit().ear+1
+   const contour=new Path2D(`M-96 0H96V170H-96Z M-${cheek} ${eye-9}Q0 ${eye-35} ${cheek} ${eye-9}Q${cheek+2} ${eye+14} 13 ${eye+27}V${eye+48}H-13V${eye+27}Q-${cheek+2} ${eye+14} -${cheek} ${eye-9}Z`)
+   c.clip(contour,'evenodd')
    c.globalCompositeOperation='source-atop'
    const g=c.createLinearGradient(0,0,0,eye+26)
    g.addColorStop(0,i===4?'#341a39bb':'#fae196a1')
    g.addColorStop(.6,'#a84b7600');g.addColorStop(1,i===4?'#f29164aa':'#df7ecfbf')
    c.fillStyle=g;c.fillRect(-90,0,180,eye+38)
-   c.globalCompositeOperation="source-over"
-   clip(c,`M-23 ${eye-8}Q0 ${eye-33} 23 ${eye-8}L20 ${eye+14}L11 ${eye+25}V${eye+42}H-11V${eye+25}L-20 ${eye+14}Z`,original)
+   c.restore()
   }
  }
  if(i===3)c.drawImage(img,img.width/2-13*s,(eye+18)*s,26*s,42*s,-13,eye+18,26,42)
@@ -133,26 +137,7 @@ function satin(c,color,w){
  return g
 }
 function textile(c,d,color,i,w=65){
- const p=path(c,d,satin(c,color,w))
- c.save();c.clip(p)
- c.strokeStyle='#fff9';c.fillStyle='#fffd';c.lineWidth=.7
- c.globalAlpha*=.68
- const step=[12,10,15,12,17,13,9,16][i]
- for(let x=-step*20;x<=step*20;x+=step){
-  if([0,5].includes(i))path(c,`M${x} 0v500`,null,'#ffffff82',i===0?1:2)
-  if(i===7)path(c,`M${x-150} 0l300 500`,null,'#fff6',1.8)
-  if(Math.abs(x)>115)continue
-  for(let y=0;y<512;y+=step){
-   if(i===1||i===6)oval(c,x,y,i===1?1.6:.8,i===1?1.6:.8,'#fff')
-   if(i===2||i===4){
-    for(let n=0;n<5;n++)oval(c,x+2*Math.cos(n*1.257),y+2*Math.sin(n*1.257),1.4,1.5,i===2?'#fffbd9':'#ffc4e3')
-    oval(c,x,y,1,1,'#eeb446')
-   }
-  }
- }
- if(i===3||i===5)for(let y=0;y<490;y+=step)path(c,'M-120 '+y+'h240',null,'#fffa',i===3?4:2)
- c.restore()
- path(c,d,null,'#fff7',1)
+ path(c,d,satin(c,color,w),null)
 }
 function tailor(c,bottomPass){
  const b=bodyType(),a=anchors[b],s=c.canvas.height/512
@@ -256,13 +241,29 @@ function tailor(c,bottomPass){
 function skirt(c,a,i,color){
  const w=a.half+8,y=a.waist,h=[110,171,122,214,145,185,119,235][i],r=a.hip+22+i%3*8
  textile(c,`M-${w} ${y-4}H${w}Q${r-6} ${y+52} ${r} ${y+h}Q0 ${y+h+22} -${r} ${y+h}Q-${r-6} ${y+52} -${w} ${y-4}Z`,color,i,r)
- for(let j=-4;j<=4;j++)path(c,`M${j*w/5} ${y+4}l${j*(r-w)/5-5} ${h}h9Z`,'#36133826',null)
 }
 function belt(c,a,i,color){
  const w=a.half+3,y=a.waist,q=outfit[43][0]>=0?outfit[43][2]/100:1
  path(c,`M-${w} ${y}Q0 ${y+6} ${w} ${y}`,null,satin(c,color,w),(6+i)*q)
  oval(c,0,y+3,(6+i*.5)*q,(4+i*.5)*q,'#e7b65f','#fff6c2')
  oval(c,0,y+3,3,2,color)
+}
+// Measure the opaque leg span above the ankle on the actual garment layer.
+function legSection(c,x,y){
+ const scale=c.getTransform().a,mid=c.canvas.width/2
+ const row=c.getImageData(0,Math.round(y*scale),mid*2,1).data
+ let nearest=Infinity,span
+ for(let j=x<0?0:mid;j<(x<0?mid:mid*2);j++){
+  if(row[j*4+3]<120)continue
+  const start=j
+  while(j<(x<0?mid:mid*2)&&row[j*4+3]>=120)j++
+  const center=((start+j)/2-mid)/scale,radius=(j-start)/2/scale
+  if(radius>4&&radius<37&&Math.abs(center-x)<nearest){
+   nearest=Math.abs(center-x)
+   span={center,radius}
+  }
+ }
+ return span||{center:x,radius:16}
 }
 function footwear(c,a,b,set){
  const k=fit[3],i=outfit[k][0],sock=outfit[17][0]
@@ -271,24 +272,38 @@ function footwear(c,a,b,set){
  const color=fabricColor(k,i),bottom=look[2][0]
  const n=set<0?bottom:(set-7)*3+look[set][0]
  const feet=b?models[hero].cuts[n].slice(1).map(x=>x-models[hero].cuts[n][0]):(set<0?ankles[bottom].map(x=>(x-centers[bottom])*512/1254):patterns[n-3].slice(5,7).map(x=>(x-patterns[n-3][2])*512/1254))
- for(const x of feet){
+ const boot=kind===34||kind===38
+ const y=boot?(kind===34?405:388)-i*5:kind===37?446-i*2:457
+ const sections=feet.map(x=>boot?legSection(c,x,y):null)
+ for(const [index,x] of feet.entries()){
   c.save();c.translate(x,0);c.scale(Math.sign(x),1)
   if(sock>=0){
    const y=448-[5,16,24,36,48,62,70,83][sock]
    textile(c,`M-12 458L-${11+sock} ${y}h${22+sock*2}L12 458Z`,fabricColor(17,sock),sock,18)
   }
   if(kind){
-   const boot=kind===34||kind===38,open=kind===33||kind===35
-   const y=boot?(kind===34?405:388)-i*5:kind===37?446-i*2:457
+   const open=kind===33||kind===35
    c.clearRect(-29,443,60,70)
-   const w=boot?21+i*.65:12
+   const w=boot?sections[index].radius+2:12
+   if(boot){
+    // Tuck just this leg into the shaft. Never clear across the centre line.
+    c.clearRect(-Math.abs(x),y,Math.abs(x)+48,446-y)
+    // Pivot around the ankle. Keep the sole horizontal.
+    const slope=(sections[index].center-x)*Math.sign(x)/(y-451)
+    c.save()
+    c.transform(1,0,slope,1,-451*slope,0)
+    const shaft=`M-${w} ${y}Q-${w} ${y+24} -14 456L14 456Q${w} ${y+24} ${w} ${y}Z`
+    path(c,shaft,satin(c,color,w))
+    path(c,`M-${w} ${y}q${w} 6 ${w*2} 0`,null,kind===34?'#fff5dc':'#402539',kind===34?10:4)
+    c.restore()
+   }
    if(y>441)path(c,"M-10 442H10V464H-10Z","rgb("+skinRGB(tone()).join(",")+")",null)
-   const base=`M-${w} ${y}Q-11 455 -17 483C-20 504 27 504 23 483L13 458L${w} ${y}Z`
+   const base=`M-${boot?14:w} ${boot?450:y}Q-11 455 -17 483C-20 504 27 504 23 483L13 458L${boot?14:w} ${boot?450:y}Z`
    path(c,base,open||kind===36?'rgb('+skinRGB(tone()).join(',')+')':satin(c,color,23))
    if(open||kind===36)path(c,'M-12 437H12V464H-12Z','rgb('+skinRGB(tone()).join(',')+')',null)
    path(c,'M-17 483Q1 492 23 483V493Q4 506 -17 493Z',i%2?'#523944':'#fff3df')
    if(boot||kind===37){
-    path(c,`M-${w} ${y}q${w} 6 ${w*2} 0`,null,kind===34?'#fff5dc':'#402539',kind===34?12:5)
+    if(!boot)path(c,`M-${w} ${y}q${w} 6 ${w*2} 0`,null,'#402539',5)
     for(let j=0;j<3+i%4;j++)path(c,`M-8 ${470-j*6}l17 -3`,null,'#fff8e6',2)
    }
    if(kind===33)path(c,'M-12 457Q0 465 13 457M1 459V481',null,color,5)

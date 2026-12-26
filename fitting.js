@@ -74,47 +74,34 @@ function classicAccessory(c,k,i,q,f,y){
   c.restore()
  }
 }
+// Palm centres for each original top, dress, suit and jumpsuit.
+const grips=[
+ [[26,196],[28,197],[30,198],[26,193],[25,195],[25,193],[29,192],[31,191],[32,194],[26,190],[27,190],[34,191]],
+ [[67,283],[67,283],[72,281],[72,283],[70,282],[72,282],[71,282],[71,282],[70,281],[72,282],[70,282],[69,282]],
+ [[76,291],[81,291],[82,291],[86,291],[82,291],[81,291],[83,291],[86,291],[86,291],[85,291],[84,291],[82,291]]
+]
 function handbag(c,b,i,color,q){
- const [x,y]=[[49,188],[67,283],[78,296]][b]
+ const set=activeSet()
+ const pose=set<0?look[1][0]:(set-7)*3+look[set][0]
+ const [x,y]=grips[b][pose]
  c.save()
  c.translate(x,y)
+ // The fingers occlude the top of the handle, even when resizing the bag.
+ c.beginPath()
+ c.rect(-80,-30,180,180)
+ c.ellipse(0,0,b?5:8,b?8:4,b?.15:.38,0,Math.PI*2)
+ c.clip('evenodd')
  c.scale(q,q)
- const offset=b===0?22:14
- path(c,`M-4 -1Q${offset+8} -12 ${offset+9} 19`,null,'#65364a',2.4)
- path(c,`M-4 -1Q${offset+8} -12 ${offset+9} 19`,null,'#ffe7ae',1.2)
- c.translate(offset,10)
+ c.rotate(b===0?-.22:-.05)
  if(i<3){
   const img=extra(12,i,outfit[12][1])
-  c.drawImage(img,-29,-3,58,58*img.height/img.width)
+  c.drawImage(img,-29,[-3,-4,-4][i],58,58*img.height/img.width)
  }else{
   const w=[0,0,0,29,25,18,24,30][i],h=25+(i-3)*5
-  path(c,'M-15 17Q0 -29 15 17',null,color,3)
+  path(c,'M-15 17Q0 -17 15 17',null,color,3)
   textile(c,`M-${w} 14H${w}L${w+3} ${h+9}Q0 ${h+18} -${w+3} ${h+9}Z`,color,i,w)
   path(c,`M-${w} 14Q0 ${h+6} ${w} 14Z`,color)
   jewel(c,0,h*.5+10,5,'#ffcb66',i)
  }
  c.restore()
-}
-// Use the untinted atlas fabric mask. Printing after compositing would also
-// paint exposed legs, hands, shoes and the garment underneath.
-function printFabric(c,k,fabric){
- if(!fabric||under||![1,2,8,9,10].includes(k))return
- const item=k<3?fit[k]:k,i=outfit[item][0]
- if(k===1&&item!==22&&!(item===1&&i===4))return
- if(k===2&&item!==31&&!(item===2&&i===3))return
- if(k>=8&&i<3)return
- const {width:w,height:h}=c.canvas,s=h/512
- const img=c.getImageData(0,0,w,h),p=img.data
- const waist=anchors[bodyType()].waist
- const period=[10,11,14,12,13,14,9,15][i]
- for(let j=0;j<fabric.length;j++){
-  if(!fabric[j]||p[4*j+3]<120)continue
-  const y=Math.floor(j/w)/s-waist,x=(j%w-w/2)/s
-  const u=x/(1+Math.min(.22,Math.abs(y)*.002)),v=y-2*Math.cos(x/21)
-  const dx=Math.abs(u-period*Math.round(u/period)),dy=Math.abs(v-period*Math.round(v/period))
-  const d=[dx-.65,Math.hypot(dx,dy)-1.5,dx+dy-3,dy-1.6,Math.hypot(dx,dy)-2.1,Math.min(dx,dy)-1,dx-.5,Math.abs((u-v*.5)-period*Math.round((u-v*.5)/period))-.9][i]
-  const alpha=.42*Math.min(1,Math.max(0,.5-d))
-  for(let n=4*j;n<4*j+3;n++)p[n]+=(255-p[n])*alpha
- }
- c.putImageData(img,0,0)
 }

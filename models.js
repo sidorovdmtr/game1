@@ -113,7 +113,6 @@ function piece(m,k,i,color){
  }
  const fabric=color&&k!==0&&tint(c,m,k,i,color)
  paintSkin(c,k,i,color,fabric)
- printFabric(c,k,fabric)
  return c.canvas
 }
 function paintHero(m,target,set){
