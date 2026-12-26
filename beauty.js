@@ -168,6 +168,15 @@ function wearHat(base,height){
  output.shadowBlur=8
  output.shadowOffsetY=6
  output.drawImage(front.canvas,left,top,w,h)
+ const styleId=outfit[11][0]
+ if(styleId>=3){
+  output.shadowBlur=1;output.shadowOffsetY=1
+  const count=[1,4,1,11,6][styleId-3]
+  for(let j=0;j<count;j++){
+   const t=count===1?.5:j/(count-1)
+   jewel(output,left+w*(.32+.36*t),top+h*(.47+.16*(t-.5)**2),count===1?19:8,styleId===5?"#fff1c7":"#ffe7ee",styleId)
+  }
+ }
  output.restore()
  return scale
 }

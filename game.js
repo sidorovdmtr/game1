@@ -14,6 +14,8 @@ const groups=[
  ['Шляпы','Головные уборы','Берет','Канотье','Кепка'],
  ['Сумки','Сумки','Малина','Корзинка','Сердце'],
 ]
+extendCatalog()
+let sectionIndex=0
 let hero=0,tab=1,look
 const past=[]
 const key=()=>hero?'mode.hero.'+hero:'lila.atelier.v2'
@@ -26,9 +28,9 @@ function load(){
    look[0][0]=look[1][0]=look[2][0]=hero%3
    if(hero>=3)look[8+(hero%2)][0]=(hero-3)%3
   }
-  if(saved?.length===13&&Number.isInteger(saved[7][0])&&saved[7][0]>=0&&saved[7][0]<=100)look[7]=saved[7]
-  saved?.slice(0,saved.length===13?13:11).forEach(([i,c,s],k)=>{
-   if(k!==7&&Number.isInteger(i)&&i>=(k<4?0:-1)&&i<3&&(!c||/^#[a-f0-9]{6}$/.test(c))&&s>=75&&s<=130)look[k]=[i,c,s]
+  if(saved?.length>=13&&Number.isInteger(saved[7][0])&&saved[7][0]>=0&&saved[7][0]<=100)look[7]=saved[7]
+  saved?.slice(0,saved.length>=13?groups.length:11).forEach(([i,c,s],k)=>{
+   if(k!==7&&Number.isInteger(i)&&i>=(k<4?0:-1)&&i<8&&(!c||/^#[a-f0-9]{6}$/.test(c))&&s>=75&&s<=130)look[k]=[i,c,s]
   })
  }catch{}
 }
@@ -36,7 +38,10 @@ const isSet=k=>k>=8&&k<=10
 const output=$('#doll').getContext('2d'),ctx=surface()
 const activeSet=()=>look.findIndex(([i],k)=>isSet(k)&&i>=0)
 function select(k,i){
- if(k===1||k===2||isSet(k))for(let j=8;j<=10;j++)look[j][0]=-1
+ if(i>=0){
+  if(slot(k)===1||slot(k)===2||isSet(k))for(let j=8;j<=10;j++)look[j][0]=-1
+  for(let j=4;j<groups.length;j++)if(slot(j)===slot(k)&&j!==k)look[j][0]=-1
+ }
  look[k]=[i,null,look[k][2]]
 }
 function product(k,i,c){
@@ -44,20 +49,23 @@ function product(k,i,c){
 }
 const parts=[]
 function draw(){
- drawBase()
- finishLook()
+ compose($("#welcome").hidden&&sectionIndex===2&&tab!==17)
 }
 function drawBase(){
  ctx.clearRect(0,0,480,1254)
  const set=activeSet()
  if(hero)return paintHero(models[hero],output,set)
  for(const k of [3,...(set<0?[2,1]:[set]),0,4,5,6]){
+  if(k===1)tailor(ctx,true)
+  if(k===1&&(under||fit[1]===20&&findSlot(27)<0))continue
+  if(k===0)tailor(ctx,false)
   const [i,c,size]=look[k]
   if(i<0)continue
   const id=i+':'+c+':'+tone()
   if(parts[k]?.id!==id)parts[k]={id,img:product(k,i,c)}
   const img=parts[k].img
-  if(k===3){
+  if(k===0)ctx.drawImage(haircut(img),0,0)
+  else if(k===3){
    const bottom=look[2][0]
    const pattern=set<0?null:patterns[(set-8)*3+look[set][0]]
    const feet=pattern?pattern.slice(5,7):ankles[bottom]
@@ -96,40 +104,24 @@ function button(parent,name,active,action){
  return el
 }
 function render(){
- draw()
  $('#undo').disabled=!past.length
  for(const sel of ['nav','#items','#colors'])$(sel).replaceChildren()
  $('#skin').value=tone()
- ;[0,1,2,8,9,10,3,4,5,6,11,12].forEach(k=>button('nav',groups[k][0],k===tab,()=>{tab=k;render()}))
+ $('#sections').replaceChildren()
+ sections.forEach(([name,first],j)=>button('#sections',name,sectionIndex===j,()=>{sectionIndex=j;tab=first;render()}))
+ sections[sectionIndex].slice(1).forEach(k=>button('nav',groups[k][0],k===tab,()=>{tab=k;render()}))
  const [index,color,size]=look[tab]
- $("#remove").hidden=tab<4||index<0
+ const active=findSlot(slot(tab))===tab&&(![1,2].includes(slot(tab))||activeSet()<0)
+ $('#remove').hidden=!optional(tab)||index<0
  $('#heading').textContent=groups[tab][1]
  groups[tab].slice(2).forEach((name,i)=>{
-  const el=button('#items',name,index===i&&(!(tab===1||tab===2)||activeSet()<0),()=>change(()=>select(tab,tab>=4&&index===i?-1:i)))
-  const thumb=surface(280,260)
-  if(tab>=11){
-   const img=extra(tab,i,index===i?color:null)
-   const scale=Math.min(250/img.width,230/img.height)
-   thumb.drawImage(img,140-img.width*scale/2,130-img.height*scale/2,img.width*scale,img.height*scale)
-   el.prepend(thumb.canvas)
-   return
-  }
-  if(hero&&(tab<4||tab>=8)){
-   const img=piece(models[hero],tab,i,index===i?color:null)
-   const [y,h]=tab>=8?[100,360]:[[0,120],[100,220],[200,260],[428,84]][tab]
-   const scale=Math.min(1,242/h)
-   thumb.drawImage(img,0,y,256,h,140-128*scale,130-h*scale/2,256*scale,h*scale)
-   el.prepend(thumb.canvas)
-   return
-  }
-  const [x,y,w,h]=tab>=8?[0,210,480,tab===8&&i!==2?565:850]:[[85,0,310,244],[9,215,462,310],[50,432,380,652],[61,1037,350,207],[110,105,260,510],[30,245,420,230],[30,180,420,360]][tab]
-  const scale=Math.min(270/w,246/h)
-  thumb.drawImage(product(tab,i,index===i?color:null),x,y,w,h,140-w*scale/2,130-h*scale/2,w*scale,h*scale)
-  el.prepend(thumb.canvas)
+  const el=button('#items',name,active&&index===i,()=>change(()=>select(tab,optional(tab)&&index===i?-1:i)))
+  el.prepend(preview(tab,i))
  })
- $('#size').hidden=tab<4||isSet(tab)||index<0
+ draw()
+ $("#size").hidden=!(tab>=39||[4,5,6,11,12].includes(tab))||index<0
  $('#size input').value=size
- const palette=tab===0?['#422633','#824731','#d57940','#e5b874','#f5dca0','#e386a0','#9178ce']:['#ad74d5','#e890b2','#ce485e','#e7b45b','#69bda3','#6987bb','#423852']
+ const palette=shades[tab]|| (tab===0?['#422633','#824731','#d57940','#e5b874','#f5dca0','#e386a0','#9178ce']:['#ad74d5','#e890b2','#ce485e','#e7b45b','#69bda3','#6987bb','#423852'])
  for(const c of [null,...palette]){
   const el=button('#colors',c||'Оригинал',color===c,()=>change(()=>look[tab][1]=c))
   el.disabled=index<0
@@ -143,8 +135,12 @@ function render(){
 $("#size input").onpointerdown=()=>{past.push(structuredClone(look));$("#undo").disabled=false}
 $('#size input').oninput=e=>{look[tab][2]=+e.target.value;draw();$('#status').textContent='Есть несохранённые изменения'}
 $('#random').onclick=()=>change(()=>{
- for(const k of [0,1,2,3,4,5,6,11,12])select(k,Math.floor(Math.random()*(k<4?3:4))-(k<4?0:1))
- if(Math.random()<.6)select(8+Math.floor(Math.random()*3),Math.floor(Math.random()*3))
+ const pick=n=>Math.floor(Math.random()*n)
+ for(let k=4;k<groups.length;k++)if(k!==7)look[k][0]=-1
+ for(const k of [0,1,2,3])select(k,pick(8))
+ if(pick(2))select(8+pick(3),pick(8))
+ else {select(20+pick(7),pick(8));select(30+pick(3),pick(8))}
+ for(const k of [4,5,11,12,13,14,15,33+pick(6),39+pick(4)])if(pick(2))select(k,pick(8))
 })
 $('#undo').onclick=()=>{look=past.pop();render();$('#status').textContent='Изменение отменено'}
 $('#zoom').onclick=e=>e.target.textContent=$('section').classList.toggle('close')?'− Дальше':'＋ Ближе'
@@ -156,6 +152,7 @@ const drafts=[]
 function enter(i){
  hero=i
  tab=1
+ sectionIndex=0
  past.length=0
  if(drafts[i])look=drafts[i]
  else load()
@@ -167,6 +164,7 @@ function enter(i){
  window.scrollTo(0,0)
 }
 $('#back').onclick=()=>{
+ compose()
  drafts[hero]=look
  $("#heroes").children[hero].querySelector("canvas").getContext("2d").clearRect(0,0,640,1254)
  $("#heroes").children[hero].querySelector("canvas").getContext("2d").drawImage(output.canvas,0,0)

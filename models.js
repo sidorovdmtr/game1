@@ -120,6 +120,9 @@ function paintHero(m,target,set){
  const coords=m.cuts[n]
  const c=surface(256,512)
  for(const k of [3,...(set<0?[2,1]:[set]),0,4,5,6]){
+  if(k===1)tailor(c,true)
+  if(k===1&&(under||fit[1]===20&&findSlot(27)<0))continue
+  if(k===0)tailor(c,false)
   const [i,color,size]=look[k]
   if(i<0)continue
   if(k===3){
@@ -129,7 +132,8 @@ function paintHero(m,target,set){
     const sx=128+from[j]-from[0],dx=128+coords[j]-coords[0]
     c.drawImage(shoe,sx-23,435,46,76,dx-23,435,46,76)
    }
-  }else if(k<4||k>=8)c.drawImage(piece(m,k,i,color),0,0)
+  }else if(k===0)c.drawImage(haircut(piece(m,k,i,color)),0,0)
+  else if(k<4||k>=8)c.drawImage(piece(m,k,i,color),0,0)
   else{
    const [,,w,h]=boxes[k-4][i],img=layer(k,i,color)
    const width=[11,54,30][k-4]*size/100,height=width*h/w

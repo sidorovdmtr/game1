@@ -111,3 +111,20 @@ nav button:nth-child(6){grid-column:auto;font-size:clamp(9px,.9vw,13px)}
  #complexion{font-size:13px;margin:6px 0}
  section{height:max(302px,calc(100dvh - 500px))}
 }
+#sections,nav,#items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#sections{grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:10px;border-bottom:1px solid #e6cfdf}
+#sections button,nav button{font-size:clamp(10px,1vw,14px);padding:7px 1px;border-radius:12px}
+#sections [aria-pressed=true]{background:#572e60;color:white}
+nav{margin-top:10px}
+#items button{padding:4px 0 7px;font-size:clamp(10px,.95vw,13px)}
+#items canvas{height:clamp(64px,10vh,108px);object-fit:contain}
+#heading{margin:12px 0}
+#remove{margin:8px 0 0;writing-mode:horizontal-tb;float:right;padding:5px 12px}
+@media(min-width:761px){section{position:sticky;top:5vh;align-self:start}main{align-items:flex-start}}
+@media(max-width:760px){section{position:sticky;top:0;z-index:2;height:38dvh;min-height:235px}article{padding:10px 12px 28px}#items canvas{height:58px}#sections button,nav button{padding:5px 0}#sections,nav,#items{gap:4px}}
+@media(max-width:760px){
+ article{margin-top:0}
+ #remove:not([hidden]){float:none;margin:0 auto 8px;display:block}
+ #items button{scroll-margin-top:42dvh}
+}
+nav button{overflow-wrap:anywhere}
