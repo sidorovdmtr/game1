@@ -147,19 +147,55 @@ const silhouettes=[
  [.96,.96,.96,.92,.89,.87,.88,.91,.94,.94],
  [1,1,1,1.12,1.24,1.32,1.27,1.17,1.08,1.05]
 ]
-function fit(target,source,body){
+const fitted=surface(640,1254)
+function fit(target,source,body,pose,longDress){
  const stops=[0,190,224,312,440,580,700,860,1050,1254]
  const widths=silhouettes[body]
  const height=[1,.916,.985][body]
- target.clearRect(0,0,640,1254)
+ const at=y=>Math.round(1254-(1254-y)*height)
+ // Lateral offsets along the spine and hips, in the same order as stops.
+ const offsets=[
+  [0,0,0,0,0,0,0,0,0,0],
+  [-43,-22,-17,-5,18,31,20,0,0,0],
+  [51,27,22,10,-8,-22,-16,-7,0,0]
+ ][pose]
+ fitted.clearRect(0,0,640,1254)
  for(let j=1;j<stops.length;j++){
   const start=stops[j-1],end=stops[j]
-  const top=Math.round(1254-(1254-start)*height)
-  const bottom=Math.round(1254-(1254-end)*height)
+  const top=at(start),bottom=at(end)
   for(let y=top;y<bottom;y++){
    const t=(y-top)/(bottom-top)
-   const w=480*(widths[j-1]+(widths[j]-widths[j-1])*t)
-   target.drawImage(source,0,start+(end-start)*t,480,(end-start)/(bottom-top),320-w/2,y,w,1)
+   const w=(body===2&&pose?458:480)*(widths[j-1]+(widths[j]-widths[j-1])*t)
+   const x=320+offsets[j-1]+(offsets[j]-offsets[j-1])*t
+   fitted.drawImage(source,0,start+(end-start)*t,480,(end-start)/(bottom-top),x-w/2,y,w,1)
   }
+ }
+ target.clearRect(0,0,640,1254)
+ const img=fitted.canvas
+ if(!pose){target.drawImage(img,0,0);return}
+ // Keep the entire skirt intact. Move each shoe together with its leg.
+ const knee=at(longDress?1008:pose===1?780:808)
+ const split=pose===1?325:310
+ target.drawImage(img,0,0,640,knee,0,0,640,knee)
+ if(pose===1){
+  for(const side of [1,-1]){
+   const x=side===1?split:0,w=side===1?640-split:split
+   const travel=longDress?48:149
+   for(let y=knee;y<1254;y++){
+    const t=Math.min(1,(y-knee)/(at(1110)-knee))
+    const dx=-side*travel*t*(1.15-.15*t)
+    target.drawImage(img,x,y,w,1,x+dx,y,w,1)
+   }
+  }
+ }else{
+  target.drawImage(img,split,knee,640-split,1254-knee,split,knee,640-split,1254-knee)
+  const pivot=longDress?213:221
+  target.save()
+  target.translate(pivot,knee)
+  target.rotate(longDress ? .38 : .34)
+  target.scale(1,.86)
+  const overlap=longDress?14:22
+  target.drawImage(img,0,knee-overlap,split,1254-knee+overlap,-pivot,-overlap,split,1254-knee+overlap)
+  target.restore()
  }
 }

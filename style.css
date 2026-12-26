@@ -75,7 +75,7 @@ nav button{font-size:12px;padding:6px 0}
 @media(max-width:760px){#remove{margin:0 6px 0 0;float:left;writing-mode:vertical-rl;padding:8px 4px}}
 @media(prefers-reduced-motion:reduce){#doll{animation:none;transition:none}}
 #colors[hidden]{display:none}
-nav button:nth-child(7){grid-column:span 2}
 nav button{font-size:clamp(11px,1.05vw,15px)}
 #items button{font-size:clamp(11px,1.05vw,15px)}
 @media(max-width:760px){section{height:max(324px,calc(100dvh - 457px))}}
+nav button:nth-child(8){font-size:clamp(9px,1vw,13px)}

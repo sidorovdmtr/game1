@@ -10,18 +10,22 @@ const groups=[
  ['Фигура','Телосложение','Классика','Миниатюрная','Пышная'],
  ['Платья','Платья','Сирень','Деним','Изумруд'],
  ['Костюмы','Костюмы','Твид','Роза','Спорт'],
- ['Комбинезоны','Комбинезоны','Джинсовый','Рубин','Карго']
+ ['Комбинезоны','Комбинезоны','Джинсовый','Рубин','Карго'],
+ ['Поза','Поза','Стойка','Подиум','Баланс']
 ]
-let tab=8,look=groups.map((_,k)=>[k>4&&k!==7?-1:0,null,100])
+const poseTab=11
+const fixed=k=>k===7||k===poseTab
+const isSet=k=>k>=8&&k<=10
+let tab=poseTab,look=groups.map((_,k)=>[k>4&&!fixed(k)?-1:0,null,100])
 const key='lila.atelier.v2',past=[]
 try{
  const saved=JSON.parse(localStorage.getItem(key))
- if([7,11].includes(saved?.length)&&saved.every(([i,c,s],k)=>Number.isInteger(i)&&i>=(k<4||k===7?0:-1)&&i<3&&(!c||/^#[a-f0-9]{6}$/.test(c))&&s>=75&&s<=130))look.splice(0,saved.length,...saved)
+ if([7,11,12].includes(saved?.length)&&saved.every(([i,c,s],k)=>Number.isInteger(i)&&i>=(k<4||fixed(k)?0:-1)&&i<3&&(!c||/^#[a-f0-9]{6}$/.test(c))&&s>=75&&s<=130))look.splice(0,saved.length,...saved)
 }catch{}
 const output=$('#doll').getContext('2d'),ctx=surface()
-const activeSet=()=>look.findIndex(([i],k)=>k>=8&&i>=0)
+const activeSet=()=>look.findIndex(([i],k)=>isSet(k)&&i>=0)
 function select(k,i){
- if(k===1||k===2||k>=8)for(let j=8;j<=10;j++)look[j][0]=-1
+ if(k===1||k===2||isSet(k))for(let j=8;j<=10;j++)look[j][0]=-1
  look[k]=[i,null,look[k][2]]
 }
 function product(k,i,c){
@@ -58,7 +62,11 @@ function draw(){
    }
   }
  }
- fit(output,ctx.canvas,look[7][0])
+ displayModel(output,look[7][0],look[poseTab][0])
+}
+function displayModel(target,body,pose){
+ const longDress=look[8][0]===2
+ fit(target,ctx.canvas,body,pose,longDress)
 }
 function change(action){
  past.push(structuredClone(look))
@@ -78,16 +86,16 @@ function render(){
  draw()
  $('#undo').disabled=!past.length
  for(const sel of ['nav','#items','#colors'])$(sel).replaceChildren()
- ;[7,0,1,2,8,9,10,3,4,5,6].forEach(k=>button('nav',groups[k][0],k===tab,()=>{tab=k;render()}))
+ ;[7,poseTab,0,1,2,8,9,10,3,4,5,6].forEach(k=>button('nav',groups[k][0],k===tab,()=>{tab=k;render()}))
  const [index,color,size]=look[tab]
- $("#remove").hidden=tab<4||tab===7||index<0
+ $("#remove").hidden=tab<4||fixed(tab)||index<0
  $('#heading').textContent=groups[tab][1]
  groups[tab].slice(2).forEach((name,i)=>{
-  const el=button('#items',name,index===i&&(!(tab===1||tab===2)||activeSet()<0),()=>change(()=>select(tab,tab>=4&&tab!==7&&index===i?-1:i)))
+  const el=button('#items',name,index===i&&(!(tab===1||tab===2)||activeSet()<0),()=>change(()=>select(tab,tab>=4&&!fixed(tab)&&index===i?-1:i)))
   const thumb=surface(280,260)
-  if(tab===7){
+  if(fixed(tab)){
    const model=surface(640,1254)
-   fit(model,ctx.canvas,i)
+   displayModel(model,tab===7?i:look[7][0],tab===poseTab?i:look[poseTab][0])
    thumb.drawImage(model.canvas,76,0,128,255)
    el.prepend(thumb.canvas)
    return
@@ -98,8 +106,8 @@ function render(){
   el.prepend(thumb.canvas)
  })
  $('label').hidden=tab<4||tab>=7||index<0
- $('#tone').hidden=$('#colors').hidden=tab===7
- if(tab===7)return
+ $('#tone').hidden=$('#colors').hidden=fixed(tab)
+ if(fixed(tab))return
  $('label input').value=size
  const palette=tab===0?['#422633','#824731','#d57940','#e5b874','#f5dca0','#e386a0','#9178ce']:['#ad74d5','#e890b2','#ce485e','#e7b45b','#69bda3','#6987bb','#423852']
  for(const c of [null,...palette]){
