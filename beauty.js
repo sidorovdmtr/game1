@@ -66,13 +66,12 @@ function paintSkin(c,k,i,hair,fabric){
  const dye=hair&&rgbOf(hair)
  if(!dye&&tone()===defaults[base])return
  const image=c.getImageData(0,0,w,h),p=image.data
+ const face=head&&faceFit()
  const mid=hero>=3?[91,43,37,156][hero-3]:hero===0?[65,141,49][i]:hero===2?40:65
  for(let a=0;a<p.length;a+=4){
   if(!p[a+3]||fabric?.[a/4])continue
   const r=p[a],g=p[a+1],b=p[a+2]
   const y=Math.floor(a/4/w),x=Math.abs(a/4%w-w/2)
-  const dy=(y-(m?m.eyes:143))/(small?1:2.1),dx=x/(small?1:2.1)
-  const feature=head&&((dy>-11&&dy<5&&dx>4&&dx<22)||(dy>12&&dy<23&&dx<12))
   const warmth=Math.min(1,Math.max(0,(r-g-2)/11),Math.max(0,(g-b+6)/10))
   if(head&&!mask[a+3]){
    if(dye){
@@ -83,7 +82,16 @@ function paintSkin(c,k,i,hair,fabric){
   }
   if(tone()===defaults[base])continue
   if(k===3&&y>(small?[464,444,474]:[1110,1054,1142])[i])continue
-  const weight=head?(feature?Math.min(1,Math.max(0,(r-75)/90))*Math.max(0,Math.min(1,(r-g)/45))*.72:1):warmth
+  let weight=warmth
+  if(head){
+   const scale=small?1:1254/512
+   const dy=(y-(m?m.eyes:143))/scale,dx=x/scale
+   const eye=((dx-face.eye)/11)**2+((dy-face.offset+1)/6.7)**2
+   const lip=outfit[15][0]>=0?2:(dx/11)**2+((dy-face.mouth)/5.5)**2
+   const protect=Math.max(0,Math.min(1,(1.25-Math.min(eye,lip))*1.6))
+   const shade=Math.min(1,Math.max(0,(r-75)/90))*Math.max(0,Math.min(1,(r-g)/45))*.72
+   weight=1-protect*(1-shade)
+  }
   if(!weight)continue
   // Map luminance continuously, retaining facial features and shadows.
   const level=.35*r+.5*g+.15*b
@@ -182,14 +190,5 @@ function wearHat(base,height){
 }
 function finishLook(){
  const base=bodyType(),height=base===1?1140:1254
- const scale=look[11][0]>=0?wearHat(base,height):1
- const [i,color,size]=look[12]
- if(i<0)return
- const img=extra(12,i,color),width=143*size/100
- output.save()
- output.translate(320,1254)
- output.scale(scale,scale)
- output.translate(-320,-1254)
- output.drawImage(img,[497,472,505][base],[415,1254-height+height*.55,685][base],width,width*img.height/img.width)
- output.restore()
+ if(look[11][0]>=0)wearHat(base,height)
 }

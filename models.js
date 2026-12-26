@@ -113,13 +113,14 @@ function piece(m,k,i,color){
  }
  const fabric=color&&k!==0&&tint(c,m,k,i,color)
  paintSkin(c,k,i,color,fabric)
+ printFabric(c,k,fabric)
  return c.canvas
 }
 function paintHero(m,target,set){
  const n=set<0?look[2][0]:(set-7)*3+look[set][0]
  const coords=m.cuts[n]
  const c=surface(256,512)
- for(const k of [3,...(set<0?[2,1]:[set]),0,4,5,6]){
+ for(const k of [3,...(set<0?[2,1]:[set]),0]){
   if(k===1)tailor(c,true)
   if(k===1&&(under||fit[1]===20&&findSlot(27)<0))continue
   if(k===0)tailor(c,false)
@@ -133,18 +134,7 @@ function paintHero(m,target,set){
     c.drawImage(shoe,sx-23,435,46,76,dx-23,435,46,76)
    }
   }else if(k===0)c.drawImage(haircut(piece(m,k,i,color)),0,0)
-  else if(k<4||k>=8)c.drawImage(piece(m,k,i,color),0,0)
-  else{
-   const [,,w,h]=boxes[k-4][i],img=layer(k,i,color)
-   const width=[11,54,30][k-4]*size/100,height=width*h/w
-   for(const x of k===4?[104,152]:[k===5?128:103]){
-    c.save()
-    c.translate(x,m.eyes+[12,0,-22][k-4])
-    if(k===6)c.rotate(-.64)
-    c.drawImage(img,240-w/2,360-h/2,w,h,-width/2,k===4?-2:-height/2,width,height)
-    c.restore()
-   }
-  }
+  else c.drawImage(piece(m,k,i,color),0,0)
  }
  const h=bodyType()===1?1140:1254
  target.clearRect(0,0,640,1254)

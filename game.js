@@ -55,13 +55,13 @@ function drawBase(){
  ctx.clearRect(0,0,480,1254)
  const set=activeSet()
  if(hero)return paintHero(models[hero],output,set)
- for(const k of [3,...(set<0?[2,1]:[set]),0,4,5,6]){
+ for(const k of [3,...(set<0?[2,1]:[set]),0]){
   if(k===1)tailor(ctx,true)
   if(k===1&&(under||fit[1]===20&&findSlot(27)<0))continue
   if(k===0)tailor(ctx,false)
   const [i,c,size]=look[k]
   if(i<0)continue
-  const id=i+':'+c+':'+tone()
+  const id=[i,c,tone(),under,k===0&&outfit[15][0]>=0,fit[k],outfit[fit[k]??k][0]].join(':')
   if(parts[k]?.id!==id)parts[k]={id,img:product(k,i,c)}
   const img=parts[k].img
   if(k===0)ctx.drawImage(haircut(img),0,0)
@@ -73,18 +73,7 @@ function drawBase(){
     const dx=x+240-(pattern?pattern[2]:centers[bottom])-ankles[0][j]
     ctx.drawImage(img,j*240,0,240,1254,j*240+dx,0,240,1254)
    })
-  }else if(k<4||k>=8)ctx.drawImage(img,0,0)
-  else{
-   const [,,w,h]=boxes[k-4][i]
-   const width=[24,130,69][k-4]*size/100,height=width*h/w
-   for(const x of k===4?[187,293]:[k===5?240:178]){
-    ctx.save()
-    ctx.translate(x,[164,143,89][k-4])
-    if(k===6)ctx.rotate(-.63)
-    ctx.drawImage(img,240-w/2,360-h/2,w,h,-width/2,k===4?-4:-height/2,width,height)
-    ctx.restore()
-   }
-  }
+  }else ctx.drawImage(img,0,0)
  }
  output.clearRect(0,0,640,1254)
  output.drawImage(ctx.canvas,80,0)
@@ -108,7 +97,7 @@ function render(){
  for(const sel of ['nav','#items','#colors'])$(sel).replaceChildren()
  $('#skin').value=tone()
  $('#sections').replaceChildren()
- sections.forEach(([name,first],j)=>button('#sections',name,sectionIndex===j,()=>{sectionIndex=j;tab=first;render()}))
+ sections.forEach(([name,first],j)=>button('#sections',name,sectionIndex===j,()=>{sectionIndex=j;tab=first;setZoom(j===1);render()}))
  sections[sectionIndex].slice(1).forEach(k=>button('nav',groups[k][0],k===tab,()=>{tab=k;render()}))
  const [index,color,size]=look[tab]
  const active=findSlot(slot(tab))===tab&&(![1,2].includes(slot(tab))||activeSet()<0)
@@ -143,7 +132,11 @@ $('#random').onclick=()=>change(()=>{
  for(const k of [4,5,11,12,13,14,15,33+pick(6),39+pick(4)])if(pick(2))select(k,pick(8))
 })
 $('#undo').onclick=()=>{look=past.pop();render();$('#status').textContent='Изменение отменено'}
-$('#zoom').onclick=e=>e.target.textContent=$('section').classList.toggle('close')?'− Дальше':'＋ Ближе'
+function setZoom(close){
+ $('section').classList.toggle('close',close)
+ $('#zoom').textContent=close?'− Дальше':'＋ Ближе'
+}
+$('#zoom').onclick=()=>setZoom(!$('section').classList.contains('close'))
 $('#save').onclick=()=>{
  try{localStorage.setItem(key(),JSON.stringify(look));$('#status').textContent='Образ сохранён в этом браузере'}
  catch{$('#status').textContent='Браузер запретил сохранение'}

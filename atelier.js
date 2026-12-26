@@ -72,7 +72,7 @@ function frame(k){
  if(k===19||k===39||k===40)return [0,a.neck+31,115]
  if(k===42||k===44)return [...a.wrist,58]
  if(k===11||k===41)return [0,a.eye-3,172]
- if(k===12)return [69,[218,283,303][bodyType()],108]
+ if(k===12)return [[71,81,92][bodyType()],[221,315,328][bodyType()],105]
  if(k===17||slot(k)===3)return [0,442,168]
  if(slot(k)===1)return [0,a.waist-32,210]
  if(slot(k)===2)return [0,313,282]
@@ -134,12 +134,13 @@ function textile(c,d,color,i,w=65){
  const p=path(c,d,satin(c,color,w))
  c.save();c.clip(p)
  c.strokeStyle='#fff9';c.fillStyle='#fffd';c.lineWidth=.7
- c.globalAlpha=.68
+ c.globalAlpha*=.68
  const step=[12,10,15,12,17,13,9,16][i]
- for(let x=-120;x<125;x+=step){
+ for(let x=-step*20;x<=step*20;x+=step){
   if([0,5].includes(i))path(c,`M${x} 0v500`,null,'#ffffff82',i===0?1:2)
-  if(i===7)path(c,`M${x*4} 0l300 500`,null,'#fff6',1.8)
-  for(let y=0;y<490;y+=step){
+  if(i===7)path(c,`M${x-150} 0l300 500`,null,'#fff6',1.8)
+  if(Math.abs(x)>115)continue
+  for(let y=0;y<512;y+=step){
    if(i===1||i===6)oval(c,x,y,i===1?1.6:.8,i===1?1.6:.8,'#fff')
    if(i===2||i===4){
     for(let n=0;n<5;n++)oval(c,x+2*Math.cos(n*1.257),y+2*Math.sin(n*1.257),1.4,1.5,i===2?'#fffbd9':'#ffc4e3')
@@ -183,12 +184,11 @@ function tailor(c,bottomPass){
   }else{
    skirt(c,a,i,color)
   }
- }else if(low===31||li>=3)printOn(c,y+7,438,li)
+ }
  c.restore()
  return
  }
- if(set===8&&outfit[set][0]>=3)skirt(c,a,outfit[set][0],fabricColor(set,outfit[set][0]))
- else if(set>=0&&outfit[set][0]>=3)printOn(c,y,428,outfit[set][0])
+
  if(redraw){
   const bare=under||set<0&&top===20&&outer<0
   if(bare){
@@ -246,7 +246,7 @@ function tailor(c,bottomPass){
    for(let j=-hem;j<hem;j+=3)oval(c,j,length+4*Math.cos(j/hem),5,6+Math.sin(j)*2,'#fff6eddb')
   }
   if(cut===28)belt(c,a,i,'#613a3a')
- }else if((top===22||ti>=3)&&set<0||set>=0&&outfit[set][0]>=3)printOn(c,n+15,y-4,set<0?ti:outfit[set][0])
+ }
  if(!under&&outfit[43][0]>=0)belt(c,a,outfit[43][0],fabricColor(43,outfit[43][0]))
  footwear(c,a,b,set)
  c.restore()
@@ -256,24 +256,10 @@ function skirt(c,a,i,color){
  textile(c,`M-${w} ${y-4}H${w}Q${r-6} ${y+52} ${r} ${y+h}Q0 ${y+h+22} -${r} ${y+h}Q-${r-6} ${y+52} -${w} ${y-4}Z`,color,i,r)
  for(let j=-4;j<=4;j++)path(c,`M${j*w/5} ${y+4}l${j*(r-w)/5-5} ${h}h9Z`,'#36133826',null)
 }
-function printOn(c,y,end,i){
- c.save();c.globalCompositeOperation='source-atop'
- c.beginPath();c.rect(-103,y,206,end-y);c.clip()
- c.globalAlpha=.48
- for(let x=-100;x<100;x+=13){
-  if(i%3===0)path(c,`M${x} ${y}v350`,null,'#fff9',i===3?3:1)
-  for(let z=y;z<end;z+=15){
-   if(i%3===1)oval(c,x,z,1+i*.25,1+i*.25,'#fff')
-   if(i%3===2)path(c,`M${x} ${z}l3 4 -3 4 -3 -4Z`,'#fff',null)
-  }
- }
- if(i>=5)for(let z=y;z<end;z+=17)path(c,'M-100 '+z+'h200',null,'#fff8',2)
- c.restore()
-}
 function belt(c,a,i,color){
- const w=(a.half+4)*(outfit[43][0]>=0?outfit[43][2]/100:1),y=a.waist
- path(c,`M-${w} ${y}Q0 ${y+6} ${w} ${y}`,null,satin(c,color,w),6+i)
- oval(c,0,y+3,6+i*.5,4+i*.5,'#e7b65f','#fff6c2')
+ const w=a.half+3,y=a.waist,q=outfit[43][0]>=0?outfit[43][2]/100:1
+ path(c,`M-${w} ${y}Q0 ${y+6} ${w} ${y}`,null,satin(c,color,w),(6+i)*q)
+ oval(c,0,y+3,(6+i*.5)*q,(4+i*.5)*q,'#e7b65f','#fff6c2')
  oval(c,0,y+3,3,2,color)
 }
 function footwear(c,a,b,set){
@@ -330,26 +316,30 @@ function jewel(c,x,y,r,color,i){
 }
 function decorate(){
  const b=bodyType(),a=anchors[b],s=b===1?1140/512:1254/512,c=output
+ const f=faceFit()
+ cleanFace(c,a.eye,s,f)
  c.save();c.translate(320,1254-s*512);c.scale(s,s)
  for(const k of [13,14,15,16,4,5,6,39,40,41,42,44,12,11]){
   const [i,,size]=outfit[k]
-  if(i<0||i<3&&[4,5,6,11,12].includes(k))continue
+  if(i<0||k===11)continue
   const color=fabricColor(k,i),q=size/100,y=a.eye
   c.save()
   if(k===15){
-   c.translate(0,y+[16,18,19][b])
-   c.globalAlpha=.72
-   path(c,'M-9 0Q-4 -4 0 -2Q4 -4 9 0Q0 8 -9 0',color)
-   path(c,'M-8 0Q0 2 8 0',null,'#692436')
-   oval(c,0,2,3,.6,'#ffd7ce')
+   c.translate(0,y+f.mouth)
+   lipstick(c,i,color)
+  }
+  if(k>=4&&k<=6&&i<3){
+   classicAccessory(c,k,i,q,f,y)
+   c.restore()
+   continue
   }
   if(k===39||k===40){
    const depth=(k===39?22:34)+i*2
    for(let j=0;j<=32;j++){
     const t=j/16-1
-    jewel(c,t*18,a.neck+9+depth*q*(1-t*t),q*(k===39?2.3:1.15),color,0)
+    jewel(c,t*14,a.neck+3+depth*q*(1-t*t),q*(k===39?2.3:1.15),color,0)
    }
-   jewel(c,0,a.neck+11+depth*q,(4+i*.5)*q,color,i)
+   jewel(c,0,a.neck+5+depth*q,(4+i*.5)*q,color,i)
   }
   if(k===42||k===44){
    c.translate(...a.wrist);c.rotate(b===1?.2:-.97);c.scale(q,q)
@@ -359,42 +349,45 @@ function decorate(){
     path(c,'M0 -5V0L4 2',null,color,1.3)
    }else for(let j=-3;j<=3;j++)jewel(c,3*j,Math.cos(j)*2,2+i*.18,color,i)
   }
-  if(k===12){
-   c.translate([69,66,79][b],[197,267,284][b]);c.scale(q,q)
-   const w=[0,0,0,29,25,18,24,30][i],h=25+(i-3)*5
-   path(c,`M-15 17Q0 -29 15 17`,null,color,3)
-   textile(c,`M-${w} 14H${w}L${w+3} ${h+9}Q0 ${h+18} -${w+3} ${h+9}Z`,color,i,w)
-   path(c,`M-${w} 14Q0 ${h+6} ${w} 14Z`,color)
-   jewel(c,0,h*.5+10,5,'#ffcb66',i)
-  }
+  if(k===12)handbag(c,b,i,color,q)
   if(k===41){
    for(let j=-5;j<=5;j++){
     const height=12-Math.abs(j)*2
-    jewel(c,j*5*q,y-27+Math.abs(j),2.6*q,'#ffd689',0)
-    jewel(c,j*5*q,y-27-height*q,(j?3:6)*q,color,i)
+    path(c,`M${j*4.5} ${y-27+Math.abs(j)}V${y-27-height*q}`,null,"#f7ce77",1.3)
+    jewel(c,j*4.5,y-27+Math.abs(j),2.6*q,'#ffd689',0)
+    jewel(c,j*4.5,y-27-height*q,(j?3:6)*q,color,i)
    }
   }
-  if(k===5)path(c,`M-6 ${y}q6 -5 12 0`,null,color,2)
+  if(k===5){
+   const gap=Math.max(1,f.eye-(f.eye-1+i%2)*(.6+.4*q)+1)
+   path(c,`M${-gap} ${y+f.offset}q${gap} -3 ${2*gap} 0`,null,color,1.6)
+  }
   for(const sign of [-1,1]){
-   c.save();c.scale(sign,1);c.translate([11,13,14][b],y)
+   c.save();c.scale(sign,1);c.translate(f.eye,y+f.offset)
    if(k===14){
     c.globalCompositeOperation='color'
-    oval(c,0,0,4.2,4.5,color)
-    c.globalCompositeOperation='source-over'
-    oval(c,0,0,2,2,'#271a28');oval(c,-1,-2,1.2,1,'white')
+    oval(c,0,0,f.eye*.33,3.8,color)
+
    }
-   if(k===16)path(c,`M-8 -8Q${i-2} ${-9-i%4*2} 10 ${-8+i%3}`,null,color,1+i%3*.65)
+   if(k===16){
+    c.translate(0,-f.brow-f.offset)
+    eyebrow(c,i,color)
+   }
    if(k===13){
     if(i===5||i===6)for(let j=0;j<5;j++)jewel(c,j*3-5,8+j%2*2,i===5?.55:1.6,color,i)
     else{
-     c.globalAlpha=.46
-     oval(c,2,i===4?8:-4,9,3.2,color)
+     const cy=i===4?8:-4,g=c.createRadialGradient(1,cy,0,1,cy,9)
+     g.addColorStop(0,color+'c0');g.addColorStop(1,color+'00')
+     c.save();c.translate(0,cy);c.scale(1,.5);c.translate(0,-cy)
+     oval(c,1,cy,9,9,g)
+     c.restore()
+     c.globalAlpha=.65
      if(i!==4)path(c,`M-6 -2Q3 -7 8 -3L${10+i} -7L7 -1Z`,color)
     }
    }
    if(k===5){
-    c.scale(q,q)
-    const w=12+i%3,h=[0,0,0,12,8,11,10,9][i]
+    c.scale(.6+.4*q,.6+.4*q)
+    const w=Math.min(f.eye-1+i%2,(f.eye-1)/(.6+.4*q)),h=[0,0,0,12,8,11,10,9][i]
     c.fillStyle=color+'44';c.strokeStyle=color;c.lineWidth=2
     c.beginPath()
     if(i===6)c.roundRect(-w,-h,2*w,2*h,4)
@@ -403,13 +396,13 @@ function decorate(){
     path(c,'M-7 -2l6 -4',null,'#fffb',1.5)
    }
    if(k===4){
-    c.translate(12,10);c.scale(q,q)
+    c.translate(f.ear-f.eye,10);c.scale(q,q)
     oval(c,0,6,5,7,null,'#efbc55')
     if(i>3)jewel(c,0,12,3+i*.55,color,i)
     jewel(c,0,0,3,color,0)
    }
    if(k===6&&sign===-1){
-    c.translate(14,-15);c.scale(q,q)
+    c.translate(f.ear-f.eye+1,-16);c.scale(q,q)
     for(let j=0;j<i-2;j++)jewel(c,j*3,-j*4,5,color,i)
    }
    c.restore()

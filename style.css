@@ -128,3 +128,4 @@ nav{margin-top:10px}
  #items button{scroll-margin-top:42dvh}
 }
 nav button{overflow-wrap:anywhere}
+section.close #doll{height:310%;top:0;bottom:auto}
