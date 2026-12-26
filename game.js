@@ -6,31 +6,46 @@ const groups=[
  ['Обувь','Обувь','Кеды','Ботильоны','Туфли'],
  ['Серьги','Серьги','Звезда','Жемчуг','Сердце'],
  ['Очки','Очки','Ретро','Кошачьи','Розовые'],
- ['Заколки','Заколки','Бант','Бабочка','Сакура']
+ ['Заколки','Заколки','Бант','Бабочка','Сакура'],
+ ['Фигура','Телосложение','Классика','Миниатюрная','Пышная'],
+ ['Платья','Платья','Сирень','Деним','Изумруд'],
+ ['Костюмы','Костюмы','Твид','Роза','Спорт'],
+ ['Комбинезоны','Комбинезоны','Джинсовый','Рубин','Карго']
 ]
-let tab=1,look=groups.map((_,k)=>[k>4?-1:0,null,100])
+let tab=8,look=groups.map((_,k)=>[k>4&&k!==7?-1:0,null,100])
 const key='lila.atelier.v2',past=[]
 try{
  const saved=JSON.parse(localStorage.getItem(key))
- if(saved?.length===7&&saved.every(([i,c,s],k)=>Number.isInteger(i)&&i>=(k<4?0:-1)&&i<3&&(!c||/^#[a-f0-9]{6}$/.test(c))&&s>=75&&s<=130))look=saved
+ if([7,11].includes(saved?.length)&&saved.every(([i,c,s],k)=>Number.isInteger(i)&&i>=(k<4||k===7?0:-1)&&i<3&&(!c||/^#[a-f0-9]{6}$/.test(c))&&s>=75&&s<=130))look.splice(0,saved.length,...saved)
 }catch{}
-const ctx=$('#doll').getContext('2d')
+const output=$('#doll').getContext('2d'),ctx=surface()
+const activeSet=()=>look.findIndex(([i],k)=>k>=8&&i>=0)
+function select(k,i){
+ if(k===1||k===2||k>=8)for(let j=8;j<=10;j++)look[j][0]=-1
+ look[k]=[i,null,look[k][2]]
+}
+function product(k,i,c){
+ return k>=8?garment((k-8)*3+i,c):layer(k,i,c)
+}
 const parts=[]
 function draw(){
  ctx.clearRect(0,0,480,1254)
- for(const k of [3,2,1,0,4,5,6]){
+ const set=activeSet()
+ for(const k of [3,...(set<0?[2,1]:[set]),0,4,5,6]){
   const [i,c,size]=look[k]
   if(i<0)continue
   const id=i+':'+c
-  if(parts[k]?.id!==id)parts[k]={id,img:layer(k,i,c)}
+  if(parts[k]?.id!==id)parts[k]={id,img:product(k,i,c)}
   const img=parts[k].img
   if(k===3){
    const bottom=look[2][0]
-   ankles[bottom].forEach((x,j)=>{
-    const dx=x+240-centers[bottom]-ankles[0][j]
+   const pattern=set<0?null:patterns[(set-8)*3+look[set][0]]
+   const feet=pattern?pattern.slice(5,7):ankles[bottom]
+   feet.forEach((x,j)=>{
+    const dx=x+240-(pattern?pattern[2]:centers[bottom])-ankles[0][j]
     ctx.drawImage(img,j*240,0,240,1254,j*240+dx,0,240,1254)
    })
-  }else if(k<4)ctx.drawImage(img,0,0)
+  }else if(k<4||k>=8)ctx.drawImage(img,0,0)
   else{
    const [,,w,h]=boxes[k-4][i]
    const width=[24,130,69][k-4]*size/100,height=width*h/w
@@ -43,6 +58,7 @@ function draw(){
    }
   }
  }
+ fit(output,ctx.canvas,look[7][0])
 }
 function change(action){
  past.push(structuredClone(look))
@@ -62,19 +78,28 @@ function render(){
  draw()
  $('#undo').disabled=!past.length
  for(const sel of ['nav','#items','#colors'])$(sel).replaceChildren()
- groups.forEach(([name],k)=>button('nav',name,k===tab,()=>{tab=k;render()}))
+ ;[7,0,1,2,8,9,10,3,4,5,6].forEach(k=>button('nav',groups[k][0],k===tab,()=>{tab=k;render()}))
  const [index,color,size]=look[tab]
- $("#remove").hidden=tab<4||index<0
+ $("#remove").hidden=tab<4||tab===7||index<0
  $('#heading').textContent=groups[tab][1]
  groups[tab].slice(2).forEach((name,i)=>{
-  const el=button('#items',name,index===i,()=>change(()=>look[tab]=[tab>=4&&index===i?-1:i,null,size]))
+  const el=button('#items',name,index===i&&(!(tab===1||tab===2)||activeSet()<0),()=>change(()=>select(tab,tab>=4&&tab!==7&&index===i?-1:i)))
   const thumb=surface(280,260)
-  const [x,y,w,h]=[[85,0,310,244],[9,215,462,310],[50,432,380,652],[61,1037,350,207],[110,105,260,510],[30,245,420,230],[30,180,420,360]][tab]
+  if(tab===7){
+   const model=surface(640,1254)
+   fit(model,ctx.canvas,i)
+   thumb.drawImage(model.canvas,76,0,128,255)
+   el.prepend(thumb.canvas)
+   return
+  }
+  const [x,y,w,h]=tab>=8?[0,210,480,tab===8&&i!==2?565:850]:[[85,0,310,244],[9,215,462,310],[50,432,380,652],[61,1037,350,207],[110,105,260,510],[30,245,420,230],[30,180,420,360]][tab]
   const scale=Math.min(270/w,246/h)
-  thumb.drawImage(layer(tab,i,index===i?color:null),x,y,w,h,140-w*scale/2,130-h*scale/2,w*scale,h*scale)
+  thumb.drawImage(product(tab,i,index===i?color:null),x,y,w,h,140-w*scale/2,130-h*scale/2,w*scale,h*scale)
   el.prepend(thumb.canvas)
  })
- $('label').hidden=tab<4||index<0
+ $('label').hidden=tab<4||tab>=7||index<0
+ $('#tone').hidden=$('#colors').hidden=tab===7
+ if(tab===7)return
  $('label input').value=size
  const palette=tab===0?['#422633','#824731','#d57940','#e5b874','#f5dca0','#e386a0','#9178ce']:['#ad74d5','#e890b2','#ce485e','#e7b45b','#69bda3','#6987bb','#423852']
  for(const c of [null,...palette]){
@@ -89,12 +114,15 @@ function render(){
 }
 $("label input").onpointerdown=()=>{past.push(structuredClone(look));$("#undo").disabled=false}
 $('label input').oninput=e=>{look[tab][2]=+e.target.value;draw();$('#status').textContent='Есть несохранённые изменения'}
-$('#random').onclick=()=>change(()=>look=groups.map((_,k)=>[Math.floor(Math.random()*(k<4?3:4))-(k<4?0:1),null,100]))
+$('#random').onclick=()=>change(()=>{
+ for(const k of [0,1,2,3,4,5,6])select(k,Math.floor(Math.random()*(k<4?3:4))-(k<4?0:1))
+ if(Math.random()<.6)select(8+Math.floor(Math.random()*3),Math.floor(Math.random()*3))
+})
 $('#undo').onclick=()=>{look=past.pop();render();$('#status').textContent='Изменение отменено'}
 $('#zoom').onclick=e=>e.target.textContent=$('section').classList.toggle('close')?'− Дальше':'＋ Ближе'
 $('#save').onclick=()=>{
  try{localStorage.setItem(key,JSON.stringify(look));$('#status').textContent='Образ сохранён в этом браузере'}
  catch{$('#status').textContent='Браузер запретил сохранение'}
 }
-Promise.all([atlas.decode(),jewels.decode()]).then(render)
+Promise.all([atlas.decode(),jewels.decode(),...collections.map(img=>img.decode())]).then(render)
 $("#remove").onclick=()=>change(()=>look[tab][0]=-1)

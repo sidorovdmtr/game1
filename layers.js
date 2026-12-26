@@ -100,3 +100,66 @@ function recolor(ctx,k,i,c){
  }
  ctx.putImageData(pixels,0,0)
 }
+
+// Atlas crops: left, right, neck centre, neck height, hem cut, ankle centres, shoulder mask.
+const collections=['dresses','suits','jumpsuits'].map(name=>{
+ const img=new Image()
+ img.src=name+'.png'
+ return img
+})
+const patterns=[
+ [0,440,225,222,998,122,316,'M0 224H440'],
+ [444,860,649,219,998,548,741,'M444 237H614V215H683V238H860'],
+ [862,1312,1070,220,998,980,1170,'M862 244H1043V217H1095V235L1140 252H1312'],
+ [0,416,213,218,1050,109,306,'M0 222H187V213H240V222H416'],
+ [418,823,623,218,1056,521,714,'M418 238H595V212H650V238H823'],
+ [825,1254,1027,216,1050,940,1128,'M825 315L956 238L986 225H1000V211H1053V224L1107 232L1125 250L1140 260L1254 352'],
+ [0,433,231,207,1004,134,334,'M0 245L120 213H355L433 309'],
+ [440,848,643,207,1004,538,739,'M440 310L530 239H590L611 219V205H674V218L704 237L750 241L848 327'],
+ [853,1280,1046,207,1004,960,1161,'M853 329L981 235L1001 230L1022 206H1071L1099 230L1150 246L1280 324']
+]
+function garment(n,color){
+ const [left,right,x,y,end,,,edge]=patterns[n]
+ const ctx=surface()
+ ctx.save()
+ ctx.translate(240-x,220)
+ ctx.scale(1,830/(end-y))
+ ctx.translate(0,-y)
+ clip(ctx,edge+'V'+end+'H'+left+'Z',()=>ctx.drawImage(collections[Math.floor(n/3)],0,0))
+ ctx.restore()
+ if(color){
+  const pixels=ctx.getImageData(0,0,480,1050),p=pixels.data
+  const rgb=color.slice(1).match(/../g).map(v=>parseInt(v,16))
+  const mid=[180,93,62,151,154,161,122,92,118][n]
+  for(let a=0;a<p.length;a+=4){
+   if(!p[a+3])continue
+   const r=p[a],g=p[a+1],b=p[a+2],l=.3*r+.55*g+.15*b
+   if((r>g+9&&g>b+5)||Math.max(r,g,b)-Math.min(r,g,b)<15)continue
+   for(let j=0;j<3;j++)p[a+j]=l<mid?rgb[j]*l/mid:rgb[j]+(255-rgb[j])*(l-mid)/(255-mid)
+  }
+  ctx.putImageData(pixels,0,0)
+ }
+ return ctx.canvas
+}
+// Shoulder, waist, hip, calf and foot widths change independently.
+const silhouettes=[
+ [1,1,1,1,1,1,1,1,1,1],
+ [.96,.96,.96,.92,.89,.87,.88,.91,.94,.94],
+ [1,1,1,1.12,1.24,1.32,1.27,1.17,1.08,1.05]
+]
+function fit(target,source,body){
+ const stops=[0,190,224,312,440,580,700,860,1050,1254]
+ const widths=silhouettes[body]
+ const height=[1,.916,.985][body]
+ target.clearRect(0,0,640,1254)
+ for(let j=1;j<stops.length;j++){
+  const start=stops[j-1],end=stops[j]
+  const top=Math.round(1254-(1254-start)*height)
+  const bottom=Math.round(1254-(1254-end)*height)
+  for(let y=top;y<bottom;y++){
+   const t=(y-top)/(bottom-top)
+   const w=480*(widths[j-1]+(widths[j]-widths[j-1])*t)
+   target.drawImage(source,0,start+(end-start)*t,480,(end-start)/(bottom-top),320-w/2,y,w,1)
+  }
+ }
+}
