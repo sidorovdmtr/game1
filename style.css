@@ -53,3 +53,24 @@ h2{font-size:15px;margin:10px 0 6px}
 #save{font-size:16px;padding:10px;margin-top:15px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+section{overflow:hidden}
+#doll{inset:auto;left:50%;bottom:11%;height:81%;translate:-50%;transition:height .35s,bottom .35s;animation:pose 4s ease-in-out infinite alternate}
+@keyframes pose{to{scale:1.003 1.005}}
+.close #doll{height:198%;bottom:-107%}
+#zoom{position:absolute;left:12px;top:12px;padding:8px 14px;background:#fffc}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+nav button{font-size:14px;padding:10px 0}
+#items canvas{display:block;width:100%;margin-bottom:5px}
+#items button{min-width:0}
+label input{vertical-align:middle;accent-color:#934bcc}
+label:not([hidden]){display:block;margin-top:12px}
+@media(max-width:760px){
+section{height:max(335px,calc(100dvh - 421px));background-size:100% 100%}
+#zoom{left:8px;top:8px;font-size:12px}
+#doll{bottom:9%;height:82%}
+nav button{font-size:12px;padding:6px 0}
+#items canvas{height:82px;object-fit:contain}
+}
+#remove{float:right;padding:5px 12px;font-size:13px;margin-top:22px}
+@media(max-width:760px){#remove{margin:0 6px 0 0;float:left;writing-mode:vertical-rl;padding:8px 4px}}
+@media(prefers-reduced-motion:reduce){#doll{animation:none;transition:none}}
