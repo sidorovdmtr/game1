@@ -7,21 +7,25 @@ const groups=[
  ['Серьги','Серьги','Звезда','Жемчуг','Сердце'],
  ['Очки','Очки','Ретро','Кошачьи','Розовые'],
  ['Заколки','Заколки','Бант','Бабочка','Сакура'],
- ['Фигура','Телосложение','Классика','Миниатюрная','Пышная'],
+ null,
  ['Платья','Платья','Сирень','Деним','Изумруд'],
  ['Костюмы','Костюмы','Твид','Роза','Спорт'],
  ['Комбинезоны','Комбинезоны','Джинсовый','Рубин','Карго'],
- ['Поза','Поза','Стойка','Подиум','Баланс']
 ]
-const poseTab=11
-const fixed=k=>k===7||k===poseTab
+let hero=0,tab=1,look
+const past=[]
+const key=()=>hero?'mode.hero.'+hero:'lila.atelier.v2'
+function load(){
+ look=groups.map((_,k)=>[k>4?-1:0,null,100])
+ try{
+  const saved=JSON.parse(localStorage.getItem(key()))
+  if(!saved)look[0][0]=look[1][0]=look[2][0]=hero
+  saved?.slice(0,11).forEach(([i,c,s],k)=>{
+   if(k!==7&&Number.isInteger(i)&&i>=(k<4?0:-1)&&i<3&&(!c||/^#[a-f0-9]{6}$/.test(c))&&s>=75&&s<=130)look[k]=[i,c,s]
+  })
+ }catch{}
+}
 const isSet=k=>k>=8&&k<=10
-let tab=poseTab,look=groups.map((_,k)=>[k>4&&!fixed(k)?-1:0,null,100])
-const key='lila.atelier.v2',past=[]
-try{
- const saved=JSON.parse(localStorage.getItem(key))
- if([7,11,12].includes(saved?.length)&&saved.every(([i,c,s],k)=>Number.isInteger(i)&&i>=(k<4||fixed(k)?0:-1)&&i<3&&(!c||/^#[a-f0-9]{6}$/.test(c))&&s>=75&&s<=130))look.splice(0,saved.length,...saved)
-}catch{}
 const output=$('#doll').getContext('2d'),ctx=surface()
 const activeSet=()=>look.findIndex(([i],k)=>isSet(k)&&i>=0)
 function select(k,i){
@@ -35,6 +39,7 @@ const parts=[]
 function draw(){
  ctx.clearRect(0,0,480,1254)
  const set=activeSet()
+ if(hero)return paintHero(models[hero],output,set)
  for(const k of [3,...(set<0?[2,1]:[set]),0,4,5,6]){
   const [i,c,size]=look[k]
   if(i<0)continue
@@ -62,11 +67,8 @@ function draw(){
    }
   }
  }
- displayModel(output,look[7][0],look[poseTab][0])
-}
-function displayModel(target,body,pose){
- const longDress=look[8][0]===2
- fit(target,ctx.canvas,body,pose,longDress)
+ output.clearRect(0,0,640,1254)
+ output.drawImage(ctx.canvas,80,0)
 }
 function change(action){
  past.push(structuredClone(look))
@@ -86,17 +88,18 @@ function render(){
  draw()
  $('#undo').disabled=!past.length
  for(const sel of ['nav','#items','#colors'])$(sel).replaceChildren()
- ;[7,poseTab,0,1,2,8,9,10,3,4,5,6].forEach(k=>button('nav',groups[k][0],k===tab,()=>{tab=k;render()}))
+ ;[0,1,2,8,9,10,3,4,5,6].forEach(k=>button('nav',groups[k][0],k===tab,()=>{tab=k;render()}))
  const [index,color,size]=look[tab]
- $("#remove").hidden=tab<4||fixed(tab)||index<0
+ $("#remove").hidden=tab<4||index<0
  $('#heading').textContent=groups[tab][1]
  groups[tab].slice(2).forEach((name,i)=>{
-  const el=button('#items',name,index===i&&(!(tab===1||tab===2)||activeSet()<0),()=>change(()=>select(tab,tab>=4&&!fixed(tab)&&index===i?-1:i)))
+  const el=button('#items',name,index===i&&(!(tab===1||tab===2)||activeSet()<0),()=>change(()=>select(tab,tab>=4&&index===i?-1:i)))
   const thumb=surface(280,260)
-  if(fixed(tab)){
-   const model=surface(640,1254)
-   displayModel(model,tab===7?i:look[7][0],tab===poseTab?i:look[poseTab][0])
-   thumb.drawImage(model.canvas,76,0,128,255)
+  if(hero&&(tab<4||tab>=8)){
+   const img=piece(models[hero],tab,i,index===i?color:null)
+   const [y,h]=tab>=8?[100,360]:[[0,120],[100,220],[200,260],[428,84]][tab]
+   const scale=Math.min(1,242/h)
+   thumb.drawImage(img,0,y,256,h,140-128*scale,130-h*scale/2,256*scale,h*scale)
    el.prepend(thumb.canvas)
    return
   }
@@ -106,8 +109,6 @@ function render(){
   el.prepend(thumb.canvas)
  })
  $('label').hidden=tab<4||tab>=7||index<0
- $('#tone').hidden=$('#colors').hidden=fixed(tab)
- if(fixed(tab))return
  $('label input').value=size
  const palette=tab===0?['#422633','#824731','#d57940','#e5b874','#f5dca0','#e386a0','#9178ce']:['#ad74d5','#e890b2','#ce485e','#e7b45b','#69bda3','#6987bb','#423852']
  for(const c of [null,...palette]){
@@ -129,8 +130,48 @@ $('#random').onclick=()=>change(()=>{
 $('#undo').onclick=()=>{look=past.pop();render();$('#status').textContent='Изменение отменено'}
 $('#zoom').onclick=e=>e.target.textContent=$('section').classList.toggle('close')?'− Дальше':'＋ Ближе'
 $('#save').onclick=()=>{
- try{localStorage.setItem(key,JSON.stringify(look));$('#status').textContent='Образ сохранён в этом браузере'}
+ try{localStorage.setItem(key(),JSON.stringify(look));$('#status').textContent='Образ сохранён в этом браузере'}
  catch{$('#status').textContent='Браузер запретил сохранение'}
 }
-Promise.all([atlas.decode(),jewels.decode(),...collections.map(img=>img.decode())]).then(render)
+const drafts=[]
+function enter(i){
+ hero=i
+ tab=1
+ past.length=0
+ if(drafts[i])look=drafts[i]
+ else load()
+ $('#hero').textContent=models[i].name
+ $('#status').textContent=''
+ $('#welcome').hidden=true
+ $('main').hidden=false
+ render()
+ window.scrollTo(0,0)
+}
+$('#back').onclick=()=>{
+ drafts[hero]=look
+ $("#heroes").children[hero].querySelector("canvas").getContext("2d").clearRect(0,0,640,1254)
+ $("#heroes").children[hero].querySelector("canvas").getContext("2d").drawImage(output.canvas,0,0)
+ $('section').classList.remove('close')
+ $('#zoom').textContent='＋ Ближе'
+ $('main').hidden=true
+ $('#welcome').hidden=false
+ window.scrollTo(0,0)
+}
+async function start(){
+ await Promise.all([atlas,jewels,...collections,...models.slice(1).map(m=>m.img)].map(img=>img.decode()))
+ models.forEach((m,i)=>{
+  const card=document.createElement('button')
+  card.textContent=m.name
+  const portrait=surface(640,1254)
+  hero=i
+  load()
+  draw()
+  portrait.drawImage(output.canvas,0,0)
+  card.prepend(portrait.canvas)
+  card.onclick=()=>enter(i)
+  $('#heroes').append(card)
+ })
+ $('#welcome p').hidden=true
+}
+start().catch(()=>$('#welcome p').textContent='Не удалось загрузить гардероб. Обнови страницу.')
 $("#remove").onclick=()=>change(()=>look[tab][0]=-1)

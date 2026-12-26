@@ -9,9 +9,10 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/mode-32.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css">
-<main><section><canvas id="doll" width="640" height="1254"></canvas><button id="zoom">＋ Ближе</button><button id="random">⚄　Случайный образ</button></section>
-<article><header><h1>Мир моды</h1><button id="undo" aria-label="Отменить" title="Отменить">↶</button></header>
+<div id="welcome"><h1>Мир моды</h1><h2>Выбери героиню</h2><div id="heroes"></div><p role="status">Загружаем гардероб…</p></div>
+<main hidden><section><canvas id="doll" width="640" height="1254"></canvas><button id="zoom">＋ Ближе</button><button id="random">⚄　Случайный образ</button></section>
+<article><header><button id="back" aria-label="Выбрать героиню">‹</button><h1 id="hero"></h1><button id="undo" aria-label="Отменить" title="Отменить">↶</button></header>
 <nav></nav><button id="remove" hidden>Снять</button><h2 id="heading"></h2><div id="items"></div><label hidden>Размер <input type="range" min="75" max="130" value="100"></label>
 <h2 id="tone">Цвет</h2><div id="colors"></div>
 <button id="save">♡　Сохранить образ</button><small id="status" role="status"></small></article></main>
-<script src="layers.js"></script><script src="game.js"></script></html>
+<script src="layers.js"></script><script src="models.js"></script><script src="game.js"></script></html>

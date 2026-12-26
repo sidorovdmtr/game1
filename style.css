@@ -54,8 +54,7 @@ h2{font-size:15px;margin:10px 0 6px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 section{overflow:hidden}
-#doll{inset:auto;left:50%;bottom:11%;height:81%;translate:-50%;transition:height .35s,bottom .35s;animation:pose 4s ease-in-out infinite alternate}
-@keyframes pose{to{scale:1.003 1.005}}
+#doll{inset:auto;left:50%;bottom:11%;height:81%;translate:-50%;transition:height .35s,bottom .35s}
 .close #doll{height:198%;bottom:-107%}
 #zoom{position:absolute;left:12px;top:12px;padding:8px 14px;background:#fffc}
 nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
@@ -78,4 +77,21 @@ nav button{font-size:12px;padding:6px 0}
 nav button{font-size:clamp(11px,1.05vw,15px)}
 #items button{font-size:clamp(11px,1.05vw,15px)}
 @media(max-width:760px){section{height:max(324px,calc(100dvh - 457px))}}
-nav button:nth-child(8){font-size:clamp(9px,1vw,13px)}
+[hidden]{display:none!important}
+#welcome{min-height:100dvh;text-align:center;padding:5vh 3vw;background:linear-gradient(#fff6f1dc,#e8ccfa9c),url(room.webp) center/cover}
+#welcome h2{text-align:center;margin:10px 0 3vh;font-size:clamp(20px,3vw,30px)}
+#heroes{display:flex;justify-content:center;gap:2vw;max-width:1060px;margin:auto}
+#heroes button{width:31%;padding:0 0 14px;overflow:hidden;border:3px solid white;background:#fff9f6;box-shadow:0 8px 26px #64245038;font-size:clamp(18px,2vw,24px);border-radius:26px}
+#heroes button:hover,#heroes button:focus-visible{border-color:#ad74d5}
+#heroes canvas{display:block;width:100%;height:min(64vh,55vw);object-fit:contain;background:radial-gradient(#fffd,#fff0),linear-gradient(#ffd7d9,#ebd1ff);margin-bottom:10px}
+#heroes button:nth-child(2) canvas{background:linear-gradient(#e2d6ff,#ffe5ed)}
+#heroes button:last-child canvas{background:linear-gradient(#c6e8df,#fff1ce)}
+#back{font-size:30px;width:44px}
+nav button:nth-child(6){grid-column:span 2}
+@media(max-width:600px){
+ #welcome{padding:3vh 4vw}
+ #heroes{flex-direction:column;gap:1.4vh}
+ #heroes button{display:flex;align-items:center;width:100%;padding:0;gap:10%;border-radius:20px}
+ #heroes canvas{width:47%;height:23vh;margin:0}
+ #heroes button:after{content:'›';font-size:26px;color:#955abb}
+}
