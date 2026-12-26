@@ -49,7 +49,7 @@ function product(k,i,c){
 }
 const parts=[]
 function draw(){
- compose($("#welcome").hidden&&sectionIndex===2&&tab!==17)
+ compose($("#welcome").hidden&&sectionIndex===2&&tab!==17,$("section").classList.contains("close"))
 }
 function drawBase(){
  ctx.clearRect(0,0,480,1254)
@@ -136,7 +136,7 @@ function setZoom(close){
  $('section').classList.toggle('close',close)
  $('#zoom').textContent=close?'− Дальше':'＋ Ближе'
 }
-$('#zoom').onclick=()=>setZoom(!$('section').classList.contains('close'))
+$('#zoom').onclick=()=>{setZoom(!$('section').classList.contains('close'));draw()}
 $('#save').onclick=()=>{
  try{localStorage.setItem(key(),JSON.stringify(look));$('#status').textContent='Образ сохранён в этом браузере'}
  catch{$('#status').textContent='Браузер запретил сохранение'}
@@ -168,7 +168,7 @@ $('#back').onclick=()=>{
  window.scrollTo(0,0)
 }
 async function start(){
- await Promise.all([atlas,jewels,faces,extras,...collections,...models.slice(1).map(m=>m.img)].map(img=>img.decode()))
+ await Promise.all([atlas,jewels,faces,extras,portraits,...collections,...models.slice(1).map(m=>m.img)].map(img=>img.decode()))
  models.forEach((m,i)=>{
   const card=document.createElement('button')
   card.textContent=m.name

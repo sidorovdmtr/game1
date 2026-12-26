@@ -25,22 +25,24 @@ const outlines=[
  'M99 70Q128 29 157 70L155 92L142 106V118H113V104L99 90Z',
  'M100 70Q125 19 156 69L155 92L142 106V118H113V104L99 91Z']
 ]
-function portrait(i){
- const row=models[hero].row,c=surface(256,512)
+function portrait(i,res=1){
+ const row=models[hero].row,c=surface(256*res,512*res)
  const x=[[215,548,865],[216,548,866],[214,548,866],[216,548,866]][row][i]
  const y=[217,568,924,1278][row]
  const s=bodyType()===2?.342:.307
  const left=[0,386,730][i],right=[385,730,1086][i]
  const top=[0,356,722,1068][row],bottom=[355,710,1064,1448][row]
  c.save()
+ c.scale(res,res)
  c.translate(128,models[hero].eyes)
  c.scale(s,s)
  c.drawImage(faces,left,top,right-left,bottom-top,left-x,top-y,right-left,bottom-top)
  c.restore()
  return c
 }
-function faceMask(m,i){
- const c=surface(m?256:480,m?160:255)
+function faceMask(m,i,res=1){
+ const c=surface((m?256:480)*res,(m?160:255)*res)
+ c.scale(res,res)
  let path
  if(hero<3)path=outlines[hero][i]
  else{
@@ -56,11 +58,11 @@ function faceMask(m,i){
  c.fill(new Path2D(path))
  return c.getImageData(0,0,c.canvas.width,c.canvas.height).data
 }
-function paintSkin(c,k,i,hair,fabric){
- const small=c.canvas.width===256,m=small?models[hero]:null
+function paintSkin(c,k,i,hair,fabric,res=1){
+ const small=c.canvas.width===256*res,m=small?models[hero]:null
  const head=k===0
- const w=c.canvas.width,h=head?(small?160:255):c.canvas.height
- const mask=head?faceMask(m,i):null
+ const w=c.canvas.width,h=head?(small?160:255)*res:c.canvas.height
+ const mask=head?faceMask(m,i,res):null
  const base=head?hero:bodyType()
  const from=skinRGB(defaults[base]),to=skinRGB(tone())
  const dye=hair&&rgbOf(hair)
@@ -71,7 +73,7 @@ function paintSkin(c,k,i,hair,fabric){
  for(let a=0;a<p.length;a+=4){
   if(!p[a+3]||fabric?.[a/4])continue
   const r=p[a],g=p[a+1],b=p[a+2]
-  const y=Math.floor(a/4/w),x=Math.abs(a/4%w-w/2)
+  const y=Math.floor(a/4/w)/res,x=Math.abs(a/4%w-w/2)/res
   const warmth=Math.min(1,Math.max(0,(r-g-2)/11),Math.max(0,(g-b+6)/10))
   if(head&&!mask[a+3]){
    if(dye){
@@ -135,7 +137,7 @@ const volume=[
  [1.09,.98,1.04],[1.08,1,1.06],[1.13,1,1.06],
  [1.08,.99,1.04],[1,.96,1.02],[1.16,1.03,1.09],[1.04,.98,1.03]
 ]
-function wearHat(base,height){
+function wearHat(base,height,output){
  const [i,color,size]=look[11],style=look[0][0]
  const hat=hats[i],img=extra(11,i,color)
  const eyes=1254-height+(base?models[hero].eyes*height/512:143)
@@ -145,10 +147,13 @@ function wearHat(base,height){
  const h=w*img.height/img.width
  const top=eyes-[43,61,36][i]*fit-h*hat.edge
  const left=320-w/2
- staging.clearRect(0,0,640,1254)
- staging.drawImage(output.canvas,0,0)
- output.clearRect(0,0,640,1254)
- const scale=1254/(1254+Math.max(0,6-top))
+ const zoomed=output===closeup
+ const buffer=zoomed?hatBuffer:staging
+ const bounds=zoomed?portraitBounds:[0,0,640,1254]
+ buffer.clearRect(0,0,buffer.canvas.width,buffer.canvas.height)
+ buffer.drawImage(output.canvas,0,0)
+ output.clearRect(...bounds)
+ const scale=zoomed?1:1254/(1254+Math.max(0,6-top))
  output.save()
  output.translate(320,1254)
  output.scale(scale,scale)
@@ -166,7 +171,7 @@ function wearHat(base,height){
  Q-.16 ${b+.39} ${.5-a-.18} ${b+.29}
  C${.5-a-.21} ${b+.19} ${.5-a} ${b+.12} ${.5-a} ${b-.05}Z`)
  output.clip(mask)
- output.drawImage(staging.canvas,-left/w,-top/h,640/w,1254/h)
+ output.drawImage(buffer.canvas,(bounds[0]-left)/w,(bounds[1]-top)/h,bounds[2]/w,bounds[3]/h)
  output.restore()
  const front=surface(img.width,img.height)
  front.scale(img.width,img.height)
@@ -190,5 +195,5 @@ function wearHat(base,height){
 }
 function finishLook(){
  const base=bodyType(),height=base===1?1140:1254
- if(look[11][0]>=0)wearHat(base,height)
+ if(look[11][0]>=0)wearHat(base,height,output)
 }

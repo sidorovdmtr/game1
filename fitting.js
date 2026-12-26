@@ -16,8 +16,6 @@ function faceFit(){
 // Restore the skin in the printed feature before applying replacement makeup.
 // Read from the current portrait so complexion, lighting and shading stay intact.
 function cleanFace(c,y,s,f){
- const lips=outfit[15][0]>=0,brows=outfit[16][0]>=0
- if(!lips&&!brows)return
  const cy=1254-(512-y)*s,top=Math.floor(cy-24*s)
  const img=c.getImageData(240,top,160,Math.ceil(56*s))
  const p=img.data,src=p.slice()
@@ -25,13 +23,13 @@ function cleanFace(c,y,s,f){
  for(let a=0;a<p.length;a+=4){
   const x=(a/4%160-80)/s,t=(Math.floor(a/640)+top-cy)/s,u=Math.abs(x)
   let weight=0,left,right,mix
-  if(lips&&u<14){
+  if(u<14){
    const dy=t-f.mouth
    weight=Math.min(1,7-Math.abs(dy),14-u,8.4-Math.abs(dy)-u*.34)
    left=at(-13,f.mouth-2);right=at(13,f.mouth-2);mix=(x+13)/26
    weight=Math.min(weight,(14-u)/3,(7-Math.abs(dy))/3,(9-Math.abs(dy)-u*.38)/3)
   }
-  if(brows&&t<0&&u>=3&&u<f.eye+10){
+  if(t<0&&u>=3&&u<f.eye+10){
    const center=-f.brow+.025*(u-f.eye-1)**2
    weight=Math.min(1,(5.6-Math.abs(t-center))/3,(u-2)/3,(f.eye+10-u)/4,(-t-3.8)/1.8)
    const side=Math.sign(x)
@@ -51,20 +49,18 @@ function cleanFace(c,y,s,f){
  }
  c.putImageData(img,240,top)
 }
-function lipstick(c,i,color){
- const w=[9,9,10,9,8,10,10,9][i],h=[4,3,4,4,3,4,3,4][i]
- c.scale(w/11,h/4.5)
- const g=c.createLinearGradient(0,-3,0,4)
- g.addColorStop(0,color);g.addColorStop(.4,color);g.addColorStop(.75,color+'c9');g.addColorStop(1,color)
- path(c,'M-10 -1 Q-7 0 -4 -2 Q-2 -3 0 -2 Q2 -3 4 -2 Q7 0 10 -1 Q0 10 -10 -1Z',g,'#72203b66',.45)
- path(c,'M-10 -1 Q0 1.6 10 -1 Q0 3 -10 -1','#601934aa',null)
- oval(c,-1,2.1,i===7?4:2.5,.48,'#fff9')
-}
 function eyebrow(c,i,color){
  const lift=[4,0,2,4,3,1,5,3][i],thickness=[2,2,1.8,2.3,1,3,1.9,1.6][i]
  c.scale(1,.69)
- c.globalAlpha=.95
- path(c,`M-8 1 Q-3 ${-lift} 3 ${-lift*.65} Q7 ${-lift*.46} 9 ${i===7?-2:1} Q4 ${-lift*.5} -7 ${1+thickness} Q-8 3 -8 1Z`,color,null)
+ const gradient=c.createLinearGradient(-8,0,9,0)
+ gradient.addColorStop(0,color+'88')
+ gradient.addColorStop(.38,color)
+ gradient.addColorStop(1,color+'bd')
+ path(c,`M-8 1 Q-3 ${-lift} 3 ${-lift*.65} Q7 ${-lift*.46} 9 ${i===7?-2:1} Q4 ${-lift*.5} -7 ${1+thickness} Q-8 3 -8 1Z`,gradient,null)
+ for(let j=0;j<28;j++){
+  const t=j/28,x=-8+t*15,y=1-4*t*(1-t)*lift*.7
+  path(c,`M${x} ${y+thickness*(1-t)}q.4 -1 ${1.2+t} ${-thickness*(1-t)-.45}`,null,color+'bc',.14)
+ }
 }
 function classicAccessory(c,k,i,q,f,y){
  const img=layer(k,i,outfit[k][1]),[,,w,h]=boxes[k-4][i]

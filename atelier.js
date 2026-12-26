@@ -2,7 +2,7 @@
 // to its underlying illustration without changing the saved selection.
 let outfit,fit,under
 const baseHair=[0,1,2,0,2,2,2,0],baseHat=[0,1,2,0,1,2,0,1]
-function compose(fitting=false){
+function compose(fitting=false,close=false){
  outfit=look
  under=fitting
  fit=Array.from({length:4},(_,j)=>findSlot(j))
@@ -36,6 +36,8 @@ function compose(fitting=false){
  look=draft
  try{
   drawBase()
+  cleanFace(output,anchors[bodyType()].eye,(bodyType()===1?1140:1254)/512,faceFit())
+  if(close)drawPortrait()
   decorate()
   finishLook()
  }finally{look=outfit}
@@ -314,20 +316,16 @@ function jewel(c,x,y,r,color,i){
  }
  c.restore()
 }
-function decorate(){
- const b=bodyType(),a=anchors[b],s=b===1?1140/512:1254/512,c=output
+function decorate(c=output){
+ const b=bodyType(),a=anchors[b],s=b===1?1140/512:1254/512
  const f=faceFit()
- cleanFace(c,a.eye,s,f)
  c.save();c.translate(320,1254-s*512);c.scale(s,s)
- for(const k of [13,14,15,16,4,5,6,39,40,41,42,44,12,11]){
+ c.drawImage(detailLayer(f),-28,a.eye-22,56,56)
+ for(const k of [13,14,16,4,5,6,39,40,41,42,44,12,11]){
   const [i,,size]=outfit[k]
   if(i<0||k===11)continue
   const color=fabricColor(k,i),q=size/100,y=a.eye
   c.save()
-  if(k===15){
-   c.translate(0,y+f.mouth)
-   lipstick(c,i,color)
-  }
   if(k>=4&&k<=6&&i<3){
    classicAccessory(c,k,i,q,f,y)
    c.restore()

@@ -128,4 +128,7 @@ nav{margin-top:10px}
  #items button{scroll-margin-top:42dvh}
 }
 nav button{overflow-wrap:anywhere}
-section.close #doll{height:310%;top:0;bottom:auto}
+
+section{container-type:size}
+#portrait,section.close #doll{display:none}
+section.close #portrait{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(158cqh,188cqw);height:auto}
