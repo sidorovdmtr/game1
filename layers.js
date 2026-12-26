@@ -79,26 +79,26 @@ function layer(k,i,color){
   for(let a=3;a<p.length;a+=4)p[a]*=Math.pow(p[a]/255,6)
   ctx.putImageData(pixels,0,0)
  }
- if(color)recolor(ctx,k,i,color)
+ const fabric=color&&k!==0&&recolor(ctx,k,i,color)
+ if(k<4)paintSkin(ctx,k,i,color,fabric)
  return ctx.canvas
 }
 function recolor(ctx,k,i,c){
  const pixels=ctx.getImageData(0,0,480,1254),p=pixels.data
+ const fabric=new Uint8Array(p.length/4)
  const rgb=c.slice(1).match(/../g).map(v=>parseInt(v,16))
  for(let a=0;a<p.length;a+=4){
   if(!p[a+3])continue
   const x=Math.abs((a/4)%480-240),y=Math.floor(a/1920)
   const r=p[a],g=p[a+1],b=p[a+2],l=.3*r+.55*g+.15*b
-  if(k===0){
-   const edge=51*Math.sqrt(Math.max(0,1-((y-145)/68)**2))
-   if(x<edge||y>195&&x<27)continue
-  }
   if(k===1&&(y>432&&r>g&&g>b||i===2&&r>g||i===1&&y<285&&g>b+3||x<43&&y<280||i===1&&y>366&&x>135||i===0&&b<r+6))continue
   if(k===2&&i===1&&y>611&&g>b+8||k===3&&y<[1110,1054,1142][i]||k===3&&i===2&&r>g&&g>b+10)continue
   const mid=[[63,138,48],[148,143,169],[131,146,52],[162,207,80]][k]?.[i]||150
+  fabric[a/4]=1
   for(let n=0;n<3;n++)p[a+n]=l<mid?rgb[n]*l/mid:rgb[n]+(255-rgb[n])*(l-mid)/(255-mid)
  }
  ctx.putImageData(pixels,0,0)
+ return fabric
 }
 
 // Atlas crops: left, right, neck centre, neck height, hem cut, ankle centres, shoulder mask.
@@ -127,17 +127,21 @@ function garment(n,color){
  ctx.translate(0,-y)
  clip(ctx,edge+'V'+end+'H'+left+'Z',()=>ctx.drawImage(collections[Math.floor(n/3)],0,0))
  ctx.restore()
+ let fabric
  if(color){
   const pixels=ctx.getImageData(0,0,480,1050),p=pixels.data
+  fabric=new Uint8Array(p.length/4)
   const rgb=color.slice(1).match(/../g).map(v=>parseInt(v,16))
   const mid=[180,93,62,151,154,161,122,92,118][n]
   for(let a=0;a<p.length;a+=4){
    if(!p[a+3])continue
    const r=p[a],g=p[a+1],b=p[a+2],l=.3*r+.55*g+.15*b
    if((r>g+9&&g>b+5)||Math.max(r,g,b)-Math.min(r,g,b)<15)continue
-   for(let j=0;j<3;j++)p[a+j]=l<mid?rgb[j]*l/mid:rgb[j]+(255-rgb[j])*(l-mid)/(255-mid)
+   fabric[a/4]=1
+  for(let j=0;j<3;j++)p[a+j]=l<mid?rgb[j]*l/mid:rgb[j]+(255-rgb[j])*(l-mid)/(255-mid)
   }
   ctx.putImageData(pixels,0,0)
  }
+ paintSkin(ctx,8,n,null,fabric)
  return ctx.canvas
 }

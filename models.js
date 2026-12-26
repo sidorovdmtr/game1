@@ -25,25 +25,28 @@ function cut(m,n){
 }
 function tint(c,m,k,i,color){
  const pixels=c.getImageData(0,0,256,512),p=pixels.data
+ const fabric=new Uint8Array(p.length/4)
  const rgb=color.slice(1).match(/../g).map(v=>parseInt(v,16))
  const mid=k===0?53:k===3?[198,183,97][i]:[[142,151,154],[134,163,48],[183,90,54],[150,142,149],[106,95,113]][k<3?k-1:k-6][i]
  for(let a=0;a<p.length;a+=4){
   if(!p[a+3])continue
   const x=Math.abs(a/4%256-128),y=Math.floor(a/1024)
   const r=p[a],g=p[a+1],b=p[a+2],l=.3*r+.55*g+.15*b
-  if(k===0){
-   if(x<26&&y>m.eyes-22&&y<m.neck+2)continue
-  }else if((r>g+8&&g>b+3)||Math.max(r,g,b)-Math.min(r,g,b)<9)continue
+  if((r>g+8&&g>b+3)||Math.max(r,g,b)-Math.min(r,g,b)<9)continue
+  fabric[a/4]=1
   for(let j=0;j<3;j++)p[a+j]=l<mid?rgb[j]*l/mid:rgb[j]+(255-rgb[j])*(l-mid)/(255-mid)
  }
  c.putImageData(pixels,0,0)
+ return fabric
 }
 function piece(m,k,i,color){
- const c=surface(256,512),aya=m===models[2]
+ const c=surface(256,512),aya=bodyType()===2
  const n=k>=8?(k-7)*3+i:i
  const src=cut(m,n)
 
- if(k===0){
+ if(k===0&&hero>=3){
+  c.drawImage(portrait(i).canvas,0,0)
+ }else if(k===0){
   const shift=0
   const boundary=i===2?(aya?'M0 113H142L146 125L180 130L195 143L222 156H256':'M0 104H140L145 118L167 119L181 127L213 143H256'):'M0 '+(m.neck+2)+'H256'
   c.translate(0,shift)
@@ -108,7 +111,8 @@ function piece(m,k,i,color){
    if(end>442)c.drawImage(src,0,442,256,end-442,0,442,256,end-442)
   }
  }
- if(color)tint(c,m,k,i,color)
+ const fabric=color&&k!==0&&tint(c,m,k,i,color)
+ paintSkin(c,k,i,color,fabric)
  return c.canvas
 }
 function paintHero(m,target,set){
@@ -138,7 +142,7 @@ function paintHero(m,target,set){
    }
   }
  }
- const h=m===models[1]?1140:1254
+ const h=bodyType()===1?1140:1254
  target.clearRect(0,0,640,1254)
  target.drawImage(c.canvas,320-h/4,1254-h,h/2,h)
 }
