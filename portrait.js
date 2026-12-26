@@ -57,11 +57,12 @@ function drawPortrait(){
  const b=bodyType(),s=(b===1?1140:1254)/512
  const eyes=1254-(512-anchors[b].eye)*s
  const c=closeup
- portraitBounds=[320-64*s,eyes-59*s,128*s,128*s]
+ const zoom=7/s
+ portraitBounds=[320-640/zoom,eyes-605/zoom,1280/zoom,1280/zoom]
  c.clearRect(0,0,1280,1280)
  c.save()
- c.translate(640,590)
- c.scale(10/s,10/s)
+ c.translate(640,605)
+ c.scale(zoom,zoom)
  c.translate(-320,-eyes)
  c.imageSmoothingQuality='high'
  c.drawImage(output.canvas,0,0)
