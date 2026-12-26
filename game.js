@@ -18,19 +18,18 @@ const ctx=$('#doll').getContext('2d')
 const parts=[]
 function draw(){
  ctx.clearRect(0,0,480,1254)
- for(const k of [2,3,1,0,4,5,6]){
+ for(const k of [3,2,1,0,4,5,6]){
   const [i,c,size]=look[k]
   if(i<0)continue
   const id=i+':'+c
   if(parts[k]?.id!==id)parts[k]={id,img:layer(k,i,c)}
   const img=parts[k].img
   if(k===3){
-   const offset=[0,5,4][look[2][0]]
-   ctx.save()
-   if(look[2][0]===2&&i===0){ctx.beginPath();ctx.rect(0,1054,480,200);ctx.clip()}
-   ctx.drawImage(img,0,0,240,1254,offset,0,240,1254)
-   ctx.drawImage(img,240,0,240,1254,240-offset,0,240,1254)
-   ctx.restore()
+   const bottom=look[2][0]
+   ankles[bottom].forEach((x,j)=>{
+    const dx=x+240-centers[bottom]-ankles[0][j]
+    ctx.drawImage(img,j*240,0,240,1254,j*240+dx,0,240,1254)
+   })
   }else if(k<4)ctx.drawImage(img,0,0)
   else{
    const [,,w,h]=boxes[k-4][i]

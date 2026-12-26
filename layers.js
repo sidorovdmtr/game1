@@ -1,6 +1,8 @@
 const atlas=new Image(), jewels=new Image()
 atlas.src='looks.png'
 jewels.src='gems.png'
+// Atlas ankle centres at the join, measured independently for each foot.
+const ankles=[[127,332],[523,726],[929,1130]]
 const centers=[240,635,1035]
 const boxes=[
  [[110,33,226,440],[531,35,190,420],[919,37,240,415]],
@@ -48,7 +50,7 @@ function layer(k,i,color){
   for(const s of [-1,1]){
    
    ctx.save();ctx.translate(240,0);ctx.scale(s,1)
-   clip(ctx,'M-1 440H59L65 465L99 507L183 600V1054H-1Z',()=>{
+   clip(ctx,`M-1 440H59L65 465L99 507L183 600V${i===2?1062:1050}H-1Z`,()=>{
     ctx.scale(s,1)
     ctx.drawImage(atlas,-x,0)
     for(let y=440;y<512;y++){
@@ -60,11 +62,13 @@ function layer(k,i,color){
   }
  }
  if(k===3){
-  for(const [j,x] of [[121,332],[520,728],[928,1130]][i].entries()){
-   const y=[1041,1054,1067][i]
-   if(i===2)ctx.drawImage(atlas,x-61,1067,122,16,240+(j?98:-109)-61,1052,122,17)
-   ctx.drawImage(atlas,x-61,y,122,185,240+(j?98:-109)-61,y,122,185)
-  }
+  // Keep a skin overlap behind the hem, even above the curved boot opening.
+  ankles[i].forEach((x,j)=>{
+   const dest=ankles[0][j]-61
+   const y=i===2?1067:1042
+   if(i===2)ctx.drawImage(atlas,x-61,y,122,16,dest,1042,122,26)
+   ctx.drawImage(atlas,x-61,y,122,185,dest,y,122,185)
+  })
  }
  if(k>=4){
   const [x,y,w,h]=boxes[k-4][i]
