@@ -13,7 +13,7 @@ const clampUnit=x=>Math.max(0,Math.min(1,x))
 let previousFace
 function detailLayer(f){
  const lip=outfit[15][0],brows=outfit[16][0]>=0
- const key=[hero,...outfit[14],f.eye,f.mouth,f.offset,tone(),lip,outfit[15][1],brows].join('/')
+ const key=[hero,...outfit[13],...outfit[16],...outfit[14],f.eye,f.mouth,f.offset,tone(),lip,outfit[15][1],brows].join('/')
  if(key===previousFace)return hdFace.canvas
  previousFace=key
  const [x,y,half,seam]=landmarksHD[hero]
@@ -34,7 +34,6 @@ function detailLayer(f){
    }
   }
  }
- if(outfit[14][0]>=0)shapeEyes(p,f,...outfit[14])
  if(lip>0)sculptMouth(p,f,lip)
  if(brows)browBase(p,f)
  const from=skinRGB(defaults[hero]),to=skinRGB(tone())
@@ -47,7 +46,8 @@ function detailLayer(f){
  for(let a=0;a<p.length;a+=4){
   const u=Math.abs(a/4%560-280)/10,v=(Math.floor(a/2240)-220)/10
   const dx=(u-f.eye)/f.eye,dy=(v-f.offset)/(f.mouth-f.offset)
-  const eye=clampUnit(2.7-4*dx*dx-24*dy*dy)
+  const eye=clampUnit(2.6-4.8*dx*dx-35*dy*dy)*
+   Math.max(clampUnit((42-p[a]+p[a+1])/26),clampUnit(2-12*dx*dx-47*dy*dy))
   const mouth=clampUnit(2.3-1.7*(u/f.eye)**2-23*(dy-1)**2)
   const red=clampUnit((p[a+2]-p[a+1]+(p[a]-p[a+1])*.32-3)/13)
   const lipMask=mouth*red*clampUnit((dy-.74)*15)
@@ -71,7 +71,10 @@ function detailLayer(f){
   }
   p[a+3]=255*alpha
  }
+ if(outfit[14][0]>=0)shapeEyes(p,f,...outfit[14])
  c.putImageData(img,0,0)
+ paintCosmetics(c,f,13)
+ paintCosmetics(c,f,16)
  return c.canvas
 }
 function drawPortrait(){
@@ -155,7 +158,7 @@ const eyeShapes=[
  [.97,1.08,1.04,-.16,.045], [1,.69,.65,.025,.02],
  [1.06,1.22,1.22,.04,.055], [1.11,.79,.78,.19,-.045]
 ]
-function shapeEyes(p,f,index,color){
+function shapeEyes(p,f,index,color,includeAlpha=false){
  const [width,upper,lower,lift,inner]=eyeShapes[index]
  const src=p.slice(),dye=color&&rgbOf(color)
  const rx=10*f.eye,ry=10*(f.mouth-f.offset),cy=220+10*f.offset
@@ -173,7 +176,7 @@ function shapeEyes(p,f,index,color){
    const sx=280+sign*(1+dx)*rx,sy=cy+dy*ry
    const j=4*(Math.floor(sy)*560+Math.floor(sx)),a=4*(560*y+x)
    const ax=sx%1,ay=sy%1
-   for(let n=0;n<3;n++){
+   for(let n=0;n<(includeAlpha?4:3);n++){
     const t=j+n
     p[a+n]=(1-ay)*(src[t]*(1-ax)+src[t+4]*ax)+ay*(src[t+2240]*(1-ax)+src[t+2244]*ax)
    }

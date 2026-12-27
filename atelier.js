@@ -43,12 +43,12 @@ function compose(fitting=false,close=false){
 }
 const cards=new Map()
 function preview(k,i){
- const key=JSON.stringify([hero,k,i,look.map((v,j)=>j===k&&(k===0||k===14||k===15)?v[1]:j===k&&v[0]!==i?null:v)])
+ const key=JSON.stringify([hero,k,i,look.map((v,j)=>j===k&&(k===13||k===16)?v.slice(1):j===k&&(k===0||k===14||k===15)?v[1]:j===k&&v[0]!==i?null:v)])
  if(cards.has(key))return cards.get(key)
  const saved=look,c=surface(180,160)
  look=saved.map(v=>v.slice())
  try{
-  const color=k===0||k===14?look[k][1]:k===15?look[k][1]||shades[15][0]:look[k][0]===i?look[k][1]:null
+  const color=[0,13,14,16].includes(k)?look[k][1]:k===15?look[k][1]||shades[15][0]:look[k][0]===i?look[k][1]:null
   select(k,i);look[k][1]=color
   if(k===0||k===6)look[11][0]=-1
   if([1,2].includes(slot(k))||isSet(k)||k===19)for(const j of [27,28,29])look[j][0]=-1
@@ -57,7 +57,11 @@ function preview(k,i){
   compose(k===18||k===19)
   const [x,y,w]=frame(k)
   const h=bodyType()===1?1140:1254,s=h/512
-  if(k===14){
+  if(k===13||k===16){
+   const f=faceFit(),w=f.eye*18
+   const y=220+10*f.offset-(k===16?.78:.4)*w
+   c.drawImage(hdFace.canvas,280+f.eye*10-w*.52,y,w,w*.8,0,8,180,144)
+  }else if(k===14){
    const f=faceFit(),w=f.eye*18
    c.drawImage(hdFace.canvas,280+f.eye*10-w/2,220+10*f.offset-w*.43,w,w*.8,0,8,180,144)
   }else if(k===15)c.drawImage(hdFace.canvas,115,220+10*faceFit().mouth-133,330,264,0,8,180,144)
@@ -307,7 +311,7 @@ function decorate(c=output){
  const f=faceFit()
  c.save();c.translate(320,1254-s*512);c.scale(s,s)
  drawHead(c,a,f)
- for(const k of [13,16,4,5,6,39,40,41,42,44,12,11]){
+ for(const k of [4,5,6,39,40,41,42,44,12,11]){
   const [i,,size]=outfit[k]
   if(i<0||k===11)continue
   const color=fabricColor(k,i),q=size/100,y=a.eye
@@ -348,22 +352,6 @@ function decorate(c=output){
   }
   for(const sign of [-1,1]){
    c.save();c.scale(sign,1);c.translate(f.eye,y+f.offset)
-   if(k===16){
-    c.translate(0,-f.brow-f.offset)
-    eyebrow(c,i,color)
-   }
-   if(k===13){
-    if(i===5||i===6)for(let j=0;j<5;j++)jewel(c,j*3-5,8+j%2*2,i===5?.55:1.6,color,i)
-    else{
-     const cy=i===4?8:-4,g=c.createRadialGradient(1,cy,0,1,cy,9)
-     g.addColorStop(0,color+'c0');g.addColorStop(1,color+'00')
-     c.save();c.translate(0,cy);c.scale(1,.5);c.translate(0,-cy)
-     oval(c,1,cy,9,9,g)
-     c.restore()
-     c.globalAlpha=.65
-     if(i!==4)path(c,`M-6 -2Q3 -7 8 -3L${10+i} -7L7 -1Z`,color)
-    }
-   }
    if(k===5){
     c.scale(.6+.4*q,.6+.4*q)
     const w=Math.min(f.eye-1+i%2,(f.eye-1)/(.6+.4*q)),h=[0,0,0,12,8,11,10,9][i]

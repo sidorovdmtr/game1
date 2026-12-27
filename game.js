@@ -35,7 +35,7 @@ function load(){
     look[k]=[0,c||shades[14][i],100,1]
     return
    }
-   if(k!==7&&Number.isInteger(i)&&i>=(k<4?0:-1)&&i<8&&(!c||/^#[a-f0-9]{6}$/.test(c))&&s>=75&&s<=130)look[k]=k===14?[i,c,s,1]:[i,c,s]
+   if(k!==7&&Number.isInteger(i)&&i>=(k<4?0:-1)&&i<8&&(!c||/^#[a-f0-9]{6}$/.test(c))&&([13,16].includes(k)?s>=20&&s<=100:s>=75&&s<=130))look[k]=k===14?[i,c,s,1]:[i,c,s]
   })
  }catch{}
 }
@@ -47,7 +47,7 @@ function select(k,i){
   if(slot(k)===1||slot(k)===2||isSet(k))for(let j=8;j<=10;j++)look[j][0]=-1
   for(let j=4;j<groups.length;j++)if(slot(j)===slot(k)&&j!==k)look[j][0]=-1
  }
- if(k===0){look[k][0]=i;return}
+ if([0,13,16].includes(k)){look[k][0]=i;return}
  if(k===14){look[k]=[i,look[k][1],100,1];return}
  look[k]=[i,k===15?(look[k][1]||shades[15][0]):null,look[k][2]]
 }
@@ -115,8 +115,13 @@ function render(){
   el.prepend(preview(tab,i))
  })
  draw()
- $("#size").hidden=!(tab>=39||[4,5,6,11,12].includes(tab))||index<0
- $('#size input').value=size
+ const cosmetics=tab===13||tab===16
+ $("#size").hidden=!(cosmetics||tab>=39||[4,5,6,11,12].includes(tab))||index<0
+ $('#size').firstChild.textContent=cosmetics?(tab===16?'Густота ':'Интенсивность '):'Размер '
+ const slider=$('#size input')
+ slider.min=cosmetics?20:75
+ slider.max=cosmetics?100:130
+ slider.value=size
  if(tab===15)return lipSlider(index,color)
  const palette=shades[tab]|| (tab===0?['#422633','#824731','#d57940','#e5b874','#f5dca0','#e386a0','#9178ce']:['#ad74d5','#e890b2','#ce485e','#e7b45b','#69bda3','#6987bb','#423852'])
  for(const c of [null,...palette]){
@@ -129,8 +134,19 @@ function render(){
  picker.onchange=()=>change(()=>look[tab][1]=picker.value)
  $('#colors').append(picker)
 }
-$("#size input").onpointerdown=()=>{past.push(structuredClone(look));$("#undo").disabled=false}
-$('#size input').oninput=e=>{look[tab][2]=+e.target.value;draw();$('#status').textContent='Есть несохранённые изменения'}
+let adjusting=false
+$('#size input').onchange=()=>{
+ adjusting=false
+ if(tab===13||tab===16)render()
+}
+$('#size input').oninput=e=>{
+ if(!adjusting)past.push(structuredClone(look))
+ adjusting=true
+ $('#undo').disabled=false
+ look[tab][2]=+e.target.value
+ draw()
+ $('#status').textContent='Есть несохранённые изменения'
+}
 $('#random').onclick=()=>change(()=>{
  const pick=n=>Math.floor(Math.random()*n)
  for(let k=4;k<groups.length;k++)if(k!==7)look[k][0]=-1

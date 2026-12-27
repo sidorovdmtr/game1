@@ -6,19 +6,6 @@ function faceFit(){
  const [eye,brow,mouth]=landmarks[hero]
  return {eye,brow,mouth,ear:[21,24,27,23,26,26,23][hero],offset:[-1,-1,0,1,1,0,0][hero]}
 }
-function eyebrow(c,i,color){
- const lift=[4,0,2,4,3,1,5,3][i],thickness=[2,2,1.8,2.3,1,3,1.9,1.6][i]
- c.scale(1,.69)
- const gradient=c.createLinearGradient(-8,0,9,0)
- gradient.addColorStop(0,color+'88')
- gradient.addColorStop(.38,color)
- gradient.addColorStop(1,color+'bd')
- path(c,`M-8 1 Q-3 ${-lift} 3 ${-lift*.65} Q7 ${-lift*.46} 9 ${i===7?-2:1} Q4 ${-lift*.5} -7 ${1+thickness} Q-8 3 -8 1Z`,gradient,null)
- for(let j=0;j<28;j++){
-  const t=j/28,x=-8+t*15,y=1-4*t*(1-t)*lift*.7
-  path(c,`M${x} ${y+thickness*(1-t)}q.4 -1 ${1.2+t} ${-thickness*(1-t)-.45}`,null,color+'bc',.14)
- }
-}
 function classicAccessory(c,k,i,q,f,y){
  const img=layer(k,i,outfit[k][1]),[,,w,h]=boxes[k-4][i]
  const width=k===4?10*q:k===5?f.eye*4.25*(.72+.28*q):24*q
