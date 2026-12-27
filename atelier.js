@@ -1,18 +1,18 @@
 // The original atlases have three poses per layer. Resolve each design
 // to its underlying illustration without changing the saved selection.
 let outfit,fit,under
-const baseHair=[0,1,2,0,2,2,2,0],baseHat=[0,1,2,0,1,2,0,1]
+const baseHat=[0,1,2,0,1,2,0,1]
 function compose(fitting=false,close=false){
  outfit=look
  under=fitting
  fit=Array.from({length:4},(_,j)=>findSlot(j))
  const set=activeSet()
  const draft=look.map(v=>v.slice())
- for(let j=0;j<4;j++){
+ for(let j=1;j<4;j++){
   const k=fit[j],i=look[k][0]
   if(k===j&&i<3)continue
-  const base=j===0?baseHair[i]:j===1?(k===22||k===1&&i===4?1:0):j===2?(k===31||k===2&&i===3?2:1):0
-  draft[j]=[base,j===0?look[k][1]:fabricColor(k,i),100]
+  const base=j===1?(k===22||k===1&&i===4?1:0):j===2?(k===31||k===2&&i===3?2:1):0
+  draft[j]=[base,fabricColor(k,i),100]
  }
  const jacket=findSlot(27)
  const upper=jacket>=0?jacket:fit[1]
@@ -36,7 +36,6 @@ function compose(fitting=false,close=false){
  look=draft
  try{
   drawBase()
-  cleanFace(output,anchors[bodyType()].eye,(bodyType()===1?1140:1254)/512,faceFit())
   if(close)drawPortrait()
   decorate()
   finishLook()
@@ -44,12 +43,12 @@ function compose(fitting=false,close=false){
 }
 const cards=new Map()
 function preview(k,i){
- const key=JSON.stringify([hero,k,i,look.map((v,j)=>j===k&&(k===14||k===15)?v[1]:j===k&&v[0]!==i?null:v)])
+ const key=JSON.stringify([hero,k,i,look.map((v,j)=>j===k&&(k===0||k===14||k===15)?v[1]:j===k&&v[0]!==i?null:v)])
  if(cards.has(key))return cards.get(key)
  const saved=look,c=surface(180,160)
  look=saved.map(v=>v.slice())
  try{
-  const color=k===14?look[k][1]:k===15?look[k][1]||shades[15][0]:look[k][0]===i?look[k][1]:null
+  const color=k===0||k===14?look[k][1]:k===15?look[k][1]||shades[15][0]:look[k][0]===i?look[k][1]:null
   select(k,i);look[k][1]=color
   if(k===0||k===6)look[11][0]=-1
   if([1,2].includes(slot(k))||isSet(k)||k===19)for(const j of [27,28,29])look[j][0]=-1
@@ -83,44 +82,13 @@ function frame(k){
  if(slot(k)===1)return [0,a.waist-32,210]
  if(slot(k)===2)return [0,313,282]
  if(isSet(k)||slot(k)===27)return [0,270,380]
- return [0,a.eye,147]
+ return [0,a.eye+6,163]
 }
 const anchors=[
  {eye:58,neck:91,waist:182,half:27,hip:51,foot:42,wrist:[-46,188]},
  {eye:70,neck:104,waist:201,half:31,hip:55,foot:42,wrist:[-67,260]},
  {eye:76,neck:113,waist:210,half:44,hip:70,foot:56,wrist:[-51,217]}
 ]
-function haircut(img){
- const i=outfit[0][0]
- if(i<3)return img
- const c=surface(img.width,img.height),s=img.height/512
- c.translate(img.width/2,0);c.scale(s,s)
- const eye=anchors[bodyType()].eye
- const original=()=>c.drawImage(img,-img.width/2/s,0,img.width/s,512)
- if(i===3)clip(c,`M-38 0H38V${eye+17}Q0 ${eye+43} -38 ${eye+17}Z`,original)
- else{
-  if(i===5||i===6)c.scale(-1,1)
-  original()
-  if(i===5){
-   c.scale(-1,1)
-   clip(c,`M0 0H90V170H24L29 ${eye+12}L26 ${eye-15}L0 ${eye-30}Z`,original)
-  }
-  if(i===4||i===7){
-   c.save()
-   const cheek=faceFit().ear+1
-   const contour=new Path2D(`M-96 0H96V170H-96Z M-${cheek} ${eye-9}Q0 ${eye-35} ${cheek} ${eye-9}Q${cheek+2} ${eye+14} 13 ${eye+27}V${eye+48}H-13V${eye+27}Q-${cheek+2} ${eye+14} -${cheek} ${eye-9}Z`)
-   c.clip(contour,'evenodd')
-   c.globalCompositeOperation='source-atop'
-   const g=c.createLinearGradient(0,0,0,eye+26)
-   g.addColorStop(0,i===4?'#341a39bb':'#fae196a1')
-   g.addColorStop(.6,'#a84b7600');g.addColorStop(1,i===4?'#f29164aa':'#df7ecfbf')
-   c.fillStyle=g;c.fillRect(-90,0,180,eye+38)
-   c.restore()
-  }
- }
- if(i===3)c.drawImage(img,img.width/2-13*s,(eye+18)*s,26*s,42*s,-13,eye+18,26,42)
- return c.canvas
-}
 function path(c,d,fill,stroke='#46223855',width=.65){
  const p=new Path2D(d)
  if(fill){c.fillStyle=fill;c.fill(p)}
@@ -338,7 +306,7 @@ function decorate(c=output){
  const b=bodyType(),a=anchors[b],s=b===1?1140/512:1254/512
  const f=faceFit()
  c.save();c.translate(320,1254-s*512);c.scale(s,s)
- c.drawImage(detailLayer(f),-28,a.eye-22,56,56)
+ drawHead(c,a,f)
  for(const k of [13,16,4,5,6,39,40,41,42,44,12,11]){
   const [i,,size]=outfit[k]
   if(i<0||k===11)continue

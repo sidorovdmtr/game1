@@ -47,6 +47,7 @@ function select(k,i){
   if(slot(k)===1||slot(k)===2||isSet(k))for(let j=8;j<=10;j++)look[j][0]=-1
   for(let j=4;j<groups.length;j++)if(slot(j)===slot(k)&&j!==k)look[j][0]=-1
  }
+ if(k===0){look[k][0]=i;return}
  if(k===14){look[k]=[i,look[k][1],100,1];return}
  look[k]=[i,k===15?(look[k][1]||shades[15][0]):null,look[k][2]]
 }
@@ -64,14 +65,13 @@ function drawBase(){
  for(const k of [3,...(set<0?[2,1]:[set]),0]){
   if(k===1)tailor(ctx,true)
   if(k===1&&(under||fit[1]===20&&findSlot(27)<0))continue
-  if(k===0)tailor(ctx,false)
+  if(k===0){tailor(ctx,false);continue}
   const [i,c,size]=look[k]
   if(i<0)continue
   const id=[i,c,tone(),under,k===0&&outfit[15][0]>=0,fit[k],outfit[fit[k]??k][0]].join(':')
   if(parts[k]?.id!==id)parts[k]={id,img:product(k,i,c)}
   const img=parts[k].img
-  if(k===0)ctx.drawImage(haircut(img),0,0)
-  else if(k===3){
+  if(k===3){
    const bottom=look[2][0]
    const pattern=set<0?null:patterns[(set-8)*3+look[set][0]]
    const feet=pattern?pattern.slice(5,7):ankles[bottom]
@@ -176,7 +176,7 @@ $('#back').onclick=()=>{
  window.scrollTo(0,0)
 }
 async function start(){
- await Promise.all([atlas,jewels,faces,extras,portraits,...collections,...models.slice(1).map(m=>m.img)].map(img=>img.decode()))
+ await Promise.all([atlas,jewels,...wigs,extras,portraits,...collections,...models.slice(1).map(m=>m.img)].map(img=>img.decode()))
  models.forEach((m,i)=>{
   const card=document.createElement('button')
   card.textContent=m.name

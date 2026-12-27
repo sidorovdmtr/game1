@@ -1,53 +1,10 @@
-// Portrait landmarks in the 512-unit drawing space, relative to the eye line.
-// Each entry holds pupil spacing, brow height and mouth centre for three haircuts.
+// Fixed facial landmarks: changing hair must not shift eyes or makeup.
 const landmarks=[
- [[11,10,17],[11,8,17],[11,9,17]],
- [[13,11,18],[13,9,19],[13,8,19]],
- [[15,13,19],[14,10,20],[15,9,21]],
- [[12,9,19],[12,9,19],[12,9,19]],
- [[14,12,22],[14,12,22],[14,12,22]],
- [[14,12,22],[14,12,22],[14,12,22]],
- [[12,9,21],[12,9,21],[12,9,21]]
+ [11,10,17],[13,10,18],[14,11,20],[12,9,19],[14,12,22],[14,12,22],[12,9,21]
 ]
 function faceFit(){
- const [eye,brow,mouth]=landmarks[hero][look[0][0]]
+ const [eye,brow,mouth]=landmarks[hero]
  return {eye,brow,mouth,ear:[21,24,27,23,26,26,23][hero],offset:[-1,-1,0,1,1,0,0][hero]}
-}
-// Restore the skin in the printed feature before applying replacement makeup.
-// Read from the current portrait so complexion, lighting and shading stay intact.
-function cleanFace(c,y,s,f){
- const cy=1254-(512-y)*s,top=Math.floor(cy-24*s)
- const img=c.getImageData(240,top,160,Math.ceil(56*s))
- const p=img.data,src=p.slice()
- const at=(x,t)=>4*(Math.round(cy-top+t*s)*160+Math.round(80+x*s))
- for(let a=0;a<p.length;a+=4){
-  const x=(a/4%160-80)/s,t=(Math.floor(a/640)+top-cy)/s,u=Math.abs(x)
-  let weight=0,left,right,mix
-  if(u<14){
-   const dy=t-f.mouth
-   weight=Math.min(1,7-Math.abs(dy),14-u,8.4-Math.abs(dy)-u*.34)
-   left=at(-13,f.mouth-2);right=at(13,f.mouth-2);mix=(x+13)/26
-   weight=Math.min(weight,(14-u)/3,(7-Math.abs(dy))/3,(9-Math.abs(dy)-u*.38)/3)
-  }
-  if(t<0&&u>=3&&u<f.eye+10){
-   const center=-f.brow+.025*(u-f.eye-1)**2
-   weight=Math.min(1,(5.6-Math.abs(t-center))/3,(u-2)/3,(f.eye+10-u)/4,(-t-3.8)/1.8)
-   const side=Math.sign(x)
-   left=at(side*2,-f.brow);right=at(side*3,-f.brow+3)
-
-   mix=Math.min(1,(u-3)/10)
-   // Avoid erasing a fringe where it crosses the outer brow.
-   weight*=Math.min(1,Math.max(0,(src[right]-src[a]+22)/45)+Math.max(0,f.eye+5-u)/5)
-  }
-  if(weight<=0)continue
-  weight=weight*weight*(3-2*weight)
-  for(let j=0;j<3;j++){
-   const v=(src[left+j]*(1-mix)+src[right+j]*mix)*(t<0?1-Math.max(0,u-5)*.017:1+.04*Math.cos(x*.22))
-   const target=t>0?v+(src[at(x*.35,f.mouth+6)+j]-v)*(.28+.035*(t-f.mouth)):v
-   p[a+j]+=(target-p[a+j])*weight
-  }
- }
- c.putImageData(img,240,top)
 }
 function eyebrow(c,i,color){
  const lift=[4,0,2,4,3,1,5,3][i],thickness=[2,2,1.8,2.3,1,3,1.9,1.6][i]

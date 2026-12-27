@@ -22,10 +22,27 @@ function detailLayer(f){
  c.clearRect(0,0,560,560)
  c.drawImage(portraits,280-x*sx,220+10*f.offset-y*sy,portraits.width*sx,portraits.height*sy)
  const img=c.getImageData(0,0,560,560),p=img.data
+ // These portraits contain a few baked-in side bangs. Borrow the
+ // unobstructed temple from the opposite side before applying cosmetics.
+ if([0,1,3,6].includes(hero)){
+  for(let row=0;row<200;row++){
+   const fade=clampUnit(((220+10*f.offset-row)/(f.mouth-f.offset)-4.5)/1.2)
+   for(let x=45;x<280;x++){
+    const a=4*(row*560+x),b=4*(row*560+559-x)
+    const amount=fade*clampUnit((p[b]-p[a])/28)
+    for(let n=0;n<3;n++)p[a+n]+=(p[b+n]-p[a+n])*amount
+   }
+  }
+ }
  if(outfit[14][0]>=0)shapeEyes(p,f,...outfit[14])
  if(lip>0)sculptMouth(p,f,lip)
  if(brows)browBase(p,f)
  const from=skinRGB(defaults[hero]),to=skinRGB(tone())
+ const browLight=[0,1,2].map(n=>{
+  let sum=0
+  for(let j=265;j<295;j++)sum+=p[(Math.round(220+10*f.offset-6*(f.mouth-f.offset))*560+j)*4+n]
+  return sum/30
+ })
  const dye=lip>=0&&rgbOf(fabricColor(15,lip))
  for(let a=0;a<p.length;a+=4){
   const u=Math.abs(a/4%560-280)/10,v=(Math.floor(a/2240)-220)/10
@@ -35,13 +52,16 @@ function detailLayer(f){
   const red=clampUnit((p[a+2]-p[a+1]+(p[a]-p[a+1])*.32-3)/13)
   const lipMask=mouth*red*clampUnit((dy-.74)*15)
   const cheek=clampUnit((v+2)/7)*clampUnit((f.mouth+4-v)/9)
-  const alpha=clampUnit((f.ear+cheek*2-u)/4)*clampUnit((v+16)/5)*clampUnit((f.mouth+10-v-u*.32)/5)
+  const alpha=clampUnit((f.ear+cheek*2-u)/4)*clampUnit((v+22)/10)*clampUnit((f.mouth+10-v-u*.32)/5)
 
   if(!alpha){p[a+3]=0;continue}
   const ink=dye&&lipMask
   const light=(p[a]*.35+p[a+1]*.5+p[a+2]*.15)
   for(let n=0;n<3;n++){
-   const val=p[a+n],target=val*to[n]/from[n]
+   // Remove the reference portrait's swept bangs above the brows.
+   const forehead=clampUnit((-dy-.5)*8)*clampUnit((u-2)/4)
+   const ref=browLight[n]
+   const val=p[a+n]+(ref*(1-.00065*u*u)-p[a+n])*forehead,target=val*to[n]/from[n]
    let shade=val+(target-val)*(1-eye)*(1-lipMask*.78)
    if(ink){
     const gloss=light<128?dye[n]*light/128:dye[n]+(255-dye[n])*(light-128)/127
@@ -67,38 +87,10 @@ function drawPortrait(){
  c.translate(-320,-eyes)
  c.imageSmoothingQuality='high'
  c.drawImage(output.canvas,0,0)
- if(hero>=3){
-  // Keep the native hair detail outside the blended facial region.
-  const hair=detailHair()
-  c.drawImage(hair,320-128*s,1254-512*s,256*s,512*s)
- }
  decorate(c)
  if(look[11][0]>=0)wearHat(b,512*s,c)
  c.restore()
 }
-let hairKey,hairLayer
-function detailHair(){
- const key=[hero,...outfit[0],tone()].join('/')
- if(key===hairKey)return hairLayer
- const i=look[0][0],hi=portrait(i,3)
- paintSkin(hi,0,i,look[0][1],null,3)
- const w=hi.canvas.width,h=480,img=hi.getImageData(0,0,w,h)
- const mask=faceMask(models[hero],i,3)
- const eye=models[hero].eyes,ear=faceFit().ear
- for(let a=3;a<img.data.length;a+=4){
-  const u=Math.abs(Math.floor(a/4)%w-w/2)/3
-  const v=Math.floor(a/4/w)/3-eye
-  const fringe=clampUnit((-v-10)/8)
-  const side=clampUnit((u-ear+1)/4)
-  const keep=Math.max(fringe,side)*clampUnit((52-v)/15)
-  img.data[a]*=keep*(1-mask[a]/255)
- }
- hi.putImageData(img,0,0)
- hairLayer=haircut(hi.canvas)
- hairKey=key
- return hairLayer
-}
-
 // Width, upper lip, lower lip, corners, Cupid's bow. Sample the painted
 // texture through each contour to retain the original seam and highlights.
 const lipShapes=[

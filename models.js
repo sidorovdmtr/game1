@@ -44,14 +44,7 @@ function piece(m,k,i,color){
  const n=k>=8?(k-7)*3+i:i
  const src=cut(m,n)
 
- if(k===0&&hero>=3){
-  c.drawImage(portrait(i).canvas,0,0)
- }else if(k===0){
-  const shift=0
-  const boundary=i===2?(aya?'M0 113H142L146 125L180 130L195 143L222 156H256':'M0 104H140L145 118L167 119L181 127L213 143H256'):'M0 '+(m.neck+2)+'H256'
-  c.translate(0,shift)
-  clip(c,boundary+'V0H0Z',()=>c.drawImage(src,0,0))
- }else if(k===3){
+ if(k===3){
   const start=[449,439,454][i]
   c.drawImage(src,0,start,256,512-start,0,start,256,512-start)
   if(i!==1){
@@ -75,14 +68,10 @@ function piece(m,k,i,color){
    ][i]
    if(i===2){
     c.save()
-    c.beginPath()
-    c.moveTo(0,0)
-    c.lineTo(141,0)
-    c.lineTo(141,aya?125:117)
-    c.lineTo(256,aya?135:123)
-    c.lineTo(256,512)
-    c.lineTo(0,512)
-    c.clip()
+    const neckline=aya?
+     'M0 180L66 131Q75 124 90 125Q113 127 113 115V107H141Q141 128 161 129Q177 129 183 140L186 140L195 161L256 230V512H0Z':
+     'M0 135L92 116L115 114V100H141V117L188 123L256 160V512H0Z'
+    c.clip(new Path2D(neckline))
    }
    clip(c,edge+'V'+y+'H0Z',()=>c.drawImage(src,0,0))
    if(i===2)c.restore()
@@ -122,7 +111,7 @@ function paintHero(m,target,set){
  for(const k of [3,...(set<0?[2,1]:[set]),0]){
   if(k===1)tailor(c,true)
   if(k===1&&(under||fit[1]===20&&findSlot(27)<0))continue
-  if(k===0)tailor(c,false)
+  if(k===0){tailor(c,false);continue}
   const [i,color,size]=look[k]
   if(i<0)continue
   if(k===3){
@@ -132,8 +121,7 @@ function paintHero(m,target,set){
     const sx=128+from[j]-from[0],dx=128+coords[j]-coords[0]
     c.drawImage(shoe,sx-23,435,46,76,dx-23,435,46,76)
    }
-  }else if(k===0)c.drawImage(haircut(piece(m,k,i,color)),0,0)
-  else c.drawImage(piece(m,k,i,color),0,0)
+  }else c.drawImage(piece(m,k,i,color),0,0)
  }
  const h=bodyType()===1?1140:1254
  target.clearRect(0,0,640,1254)
