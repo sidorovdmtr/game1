@@ -30,7 +30,12 @@ function load(){
   }
   if(saved?.length>=13&&Number.isInteger(saved[7][0])&&saved[7][0]>=0&&saved[7][0]<=100)look[7]=saved[7]
   saved?.slice(0,saved.length>=13?groups.length:11).forEach(([i,c,s],k)=>{
-   if(k!==7&&Number.isInteger(i)&&i>=(k<4?0:-1)&&i<8&&(!c||/^#[a-f0-9]{6}$/.test(c))&&s>=75&&s<=130)look[k]=[i,c,s]
+   // In older saves the eye index was a palette entry.
+   if(k===14&&saved[k].length===3&&shades[14][i]){
+    look[k]=[0,c||shades[14][i],100,1]
+    return
+   }
+   if(k!==7&&Number.isInteger(i)&&i>=(k<4?0:-1)&&i<8&&(!c||/^#[a-f0-9]{6}$/.test(c))&&s>=75&&s<=130)look[k]=k===14?[i,c,s,1]:[i,c,s]
   })
  }catch{}
 }
@@ -42,6 +47,7 @@ function select(k,i){
   if(slot(k)===1||slot(k)===2||isSet(k))for(let j=8;j<=10;j++)look[j][0]=-1
   for(let j=4;j<groups.length;j++)if(slot(j)===slot(k)&&j!==k)look[j][0]=-1
  }
+ if(k===14){look[k]=[i,look[k][1],100,1];return}
  look[k]=[i,k===15?(look[k][1]||shades[15][0]):null,look[k][2]]
 }
 function product(k,i,c){
@@ -102,7 +108,8 @@ function render(){
  const [index,color,size]=look[tab]
  const active=findSlot(slot(tab))===tab&&(![1,2].includes(slot(tab))||activeSet()<0)
  $('#remove').hidden=!optional(tab)||index<0
- $('#heading').textContent=groups[tab][1]
+ $('#heading').textContent=tab===14?'Форма глаз':groups[tab][1]
+ $('#tone').textContent=tab===14?'Цвет глаз':'Цвет'
  groups[tab].slice(2).forEach((name,i)=>{
   const el=button('#items',name,active&&index===i,()=>change(()=>select(tab,optional(tab)&&index===i?-1:i)))
   el.prepend(preview(tab,i))

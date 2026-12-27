@@ -44,12 +44,12 @@ function compose(fitting=false,close=false){
 }
 const cards=new Map()
 function preview(k,i){
- const key=JSON.stringify([hero,k,i,look.map((v,j)=>j===k&&k===15?v[1]:j===k&&v[0]!==i?null:v)])
+ const key=JSON.stringify([hero,k,i,look.map((v,j)=>j===k&&(k===14||k===15)?v[1]:j===k&&v[0]!==i?null:v)])
  if(cards.has(key))return cards.get(key)
  const saved=look,c=surface(180,160)
  look=saved.map(v=>v.slice())
  try{
-  const color=k===15?look[k][1]||shades[15][0]:look[k][0]===i?look[k][1]:null
+  const color=k===14?look[k][1]:k===15?look[k][1]||shades[15][0]:look[k][0]===i?look[k][1]:null
   select(k,i);look[k][1]=color
   if(k===0||k===6)look[11][0]=-1
   if([1,2].includes(slot(k))||isSet(k)||k===19)for(const j of [27,28,29])look[j][0]=-1
@@ -58,7 +58,10 @@ function preview(k,i){
   compose(k===18||k===19)
   const [x,y,w]=frame(k)
   const h=bodyType()===1?1140:1254,s=h/512
-  if(k===15)c.drawImage(hdFace.canvas,115,220+10*faceFit().mouth-133,330,264,0,8,180,144)
+  if(k===14){
+   const f=faceFit(),w=f.eye*18
+   c.drawImage(hdFace.canvas,280+f.eye*10-w/2,220+10*f.offset-w*.43,w,w*.8,0,8,180,144)
+  }else if(k===15)c.drawImage(hdFace.canvas,115,220+10*faceFit().mouth-133,330,264,0,8,180,144)
   else c.drawImage(output.canvas,320+(x-w/2)*s,1254-h+(y-w/2)*s,w*s,w*s,10,0,160,160)
  }finally{look=saved}
  cards.set(key,c.canvas)
@@ -336,7 +339,7 @@ function decorate(c=output){
  const f=faceFit()
  c.save();c.translate(320,1254-s*512);c.scale(s,s)
  c.drawImage(detailLayer(f),-28,a.eye-22,56,56)
- for(const k of [13,14,16,4,5,6,39,40,41,42,44,12,11]){
+ for(const k of [13,16,4,5,6,39,40,41,42,44,12,11]){
   const [i,,size]=outfit[k]
   if(i<0||k===11)continue
   const color=fabricColor(k,i),q=size/100,y=a.eye
@@ -377,11 +380,6 @@ function decorate(c=output){
   }
   for(const sign of [-1,1]){
    c.save();c.scale(sign,1);c.translate(f.eye,y+f.offset)
-   if(k===14){
-    c.globalCompositeOperation='color'
-    oval(c,0,0,f.eye*.33,3.8,color)
-
-   }
    if(k===16){
     c.translate(0,-f.brow-f.offset)
     eyebrow(c,i,color)

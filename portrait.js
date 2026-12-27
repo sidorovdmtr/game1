@@ -13,7 +13,7 @@ const clampUnit=x=>Math.max(0,Math.min(1,x))
 let previousFace
 function detailLayer(f){
  const lip=outfit[15][0],brows=outfit[16][0]>=0
- const key=[hero,f.eye,f.mouth,f.offset,tone(),lip,outfit[15][1],brows].join('/')
+ const key=[hero,...outfit[14],f.eye,f.mouth,f.offset,tone(),lip,outfit[15][1],brows].join('/')
  if(key===previousFace)return hdFace.canvas
  previousFace=key
  const [x,y,half,seam]=landmarksHD[hero]
@@ -22,6 +22,7 @@ function detailLayer(f){
  c.clearRect(0,0,560,560)
  c.drawImage(portraits,280-x*sx,220+10*f.offset-y*sy,portraits.width*sx,portraits.height*sy)
  const img=c.getImageData(0,0,560,560),p=img.data
+ if(outfit[14][0]>=0)shapeEyes(p,f,...outfit[14])
  if(lip>0)sculptMouth(p,f,lip)
  if(brows)browBase(p,f)
  const from=skinRGB(defaults[hero]),to=skinRGB(tone())
@@ -149,6 +150,49 @@ function browBase(p,f){
    for(let n=0;n<3;n++){
     const sample=(src[ref+n]+src[center-20+n]+src[center+20+n]+src[ref+12+n])/4
     p[j+n]+=(sample*side-p[j+n])*weight
+   }
+  }
+ }
+}
+
+// Width, upper and lower lid opening, outer corner lift, inner corner lift.
+// Coordinates are relative to each pupil, mirrored for the other eye.
+const eyeShapes=[
+ [1,1,1,0,0], [.88,1.21,1.32,-.055,.055],
+ [1.08,.88,.84,.06,-.02], [1.04,1.02,.92,.16,-.02],
+ [.97,1.08,1.04,-.16,.045], [1,.69,.65,.025,.02],
+ [1.06,1.22,1.22,.04,.055], [1.11,.79,.78,.19,-.045]
+]
+function shapeEyes(p,f,index,color){
+ const [width,upper,lower,lift,inner]=eyeShapes[index]
+ const src=p.slice(),dye=color&&rgbOf(color)
+ const rx=10*f.eye,ry=10*(f.mouth-f.offset),cy=220+10*f.offset
+ for(let y=Math.floor(cy-.36*ry);y<cy+.42*ry;y++){
+  const v=(y-cy)/ry
+  for(let x=0;x<560;x++){
+   const sign=x<280?-1:1,u=Math.abs(x-280)/rx-1
+   const edge=clampUnit((.94-Math.abs(u))/.26)*clampUnit(((v<0?.36:.42)-Math.abs(v))/.17)
+   if(!edge)continue
+   const fade=edge*edge*(3-2*edge)
+   const tilt=(u>0?lift:inner)*clampUnit((Math.abs(u)-.09)/.51)**1.5
+   const open=v+tilt<0?upper:lower
+   const dx=u+(u/width-u)*fade*clampUnit((Math.abs(u)-.18)/.32)
+   const dy=v+((v+tilt)/open-v)*fade
+   const sx=280+sign*(1+dx)*rx,sy=cy+dy*ry
+   const j=4*(Math.floor(sy)*560+Math.floor(sx)),a=4*(560*y+x)
+   const ax=sx%1,ay=sy%1
+   for(let n=0;n<3;n++){
+    const t=j+n
+    p[a+n]=(1-ay)*(src[t]*(1-ax)+src[t+4]*ax)+ay*(src[t+2240]*(1-ax)+src[t+2244]*ax)
+   }
+   if(!dye)continue
+   // Keep the pupil, limbal ring and reflected highlights from the artwork.
+   const radius=Math.hypot(dx/.275,(dy+.012)/.155)
+   const light=.32*p[a]+.54*p[a+1]+.14*p[a+2]
+   const ink=clampUnit((1-radius)*10)*clampUnit((radius-.31)*7)*clampUnit((light-12)/32)*clampUnit((215-light)/50)
+   for(let n=0;n<3;n++){
+    const shade=light<102?dye[n]*light/102:dye[n]+(255-dye[n])*(light-102)/153
+    p[a+n]+=(shade-p[a+n])*ink
    }
   }
  }
