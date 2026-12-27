@@ -43,7 +43,7 @@ function compose(fitting=false,close=false){
 }
 const cards=new Map()
 function preview(k,i){
- const key=JSON.stringify([hero,k,i,look.map((v,j)=>j===k&&(k===13||k===16)?v.slice(1):j===k&&(k===0||k===14||k===15)?v[1]:j===k&&v[0]!==i?null:v)])
+ const key=JSON.stringify([hero,k,i,look.map((v,j)=>j===k&&(k===13||k===16||k===NOSE)?v.slice(1):j===k&&(k===0||k===14||k===15)?v[1]:j===k&&v[0]!==i?null:v)])
  if(cards.has(key))return cards.get(key)
  const saved=look,c=surface(180,160)
  look=saved.map(v=>v.slice())
@@ -57,7 +57,11 @@ function preview(k,i){
   compose(k===18||k===19)
   const [x,y,w]=frame(k)
   const h=bodyType()===1?1140:1254,s=h/512
-  if(k===13||k===16){
+  if(k===NOSE){
+   const f=faceFit(),w=16*f.eye,h=w*.8
+   c.beginPath();c.roundRect(0,8,180,144,24);c.clip()
+   c.drawImage(hdFace.canvas,280-w/2,220+10*f.offset+5*(f.mouth-f.offset)-h/2,w,h,0,8,180,144)
+  }else if(k===13||k===16){
    const f=faceFit(),w=f.eye*18
    const y=220+10*f.offset-(k===16?.78:.4)*w
    c.drawImage(hdFace.canvas,280+f.eye*10-w*.52,y,w,w*.8,0,8,180,144)

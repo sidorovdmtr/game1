@@ -21,6 +21,7 @@ const past=[]
 const key=()=>hero?'mode.hero.'+hero:'lila.atelier.v2'
 function load(){
  look=groups.map((_,k)=>[k>4?-1:0,null,100])
+ look[NOSE]=[[1,6,3,4,0,7,2][hero],null,100]
  look[7]=[defaults[hero],null,100]
  try{
   const saved=JSON.parse(localStorage.getItem(key()))
@@ -30,6 +31,10 @@ function load(){
   }
   if(saved?.length>=13&&Number.isInteger(saved[7][0])&&saved[7][0]>=0&&saved[7][0]<=100)look[7]=saved[7]
   saved?.slice(0,saved.length>=13?groups.length:11).forEach(([i,c,s],k)=>{
+   if(k===NOSE){
+    if(Number.isInteger(i)&&i>=0&&i<8)look[k]=[i,null,Number.isInteger(s)&&s>=80&&s<=120?s:100]
+    return
+   }
    // In older saves the eye index was a palette entry.
    if(k===14&&saved[k].length===3&&shades[14][i]){
     look[k]=[0,c||shades[14][i],100,1]
@@ -119,9 +124,11 @@ function render(){
  $("#size").hidden=!(cosmetics||tab>=39||[4,5,6,11,12].includes(tab))||index<0
  $('#size').firstChild.textContent=cosmetics?(tab===16?'Густота ':'Интенсивность '):'Размер '
  const slider=$('#size input')
- slider.min=cosmetics?20:75
- slider.max=cosmetics?100:130
+ slider.min=tab===NOSE?80:cosmetics?20:75
+ slider.max=tab===NOSE?120:cosmetics?100:130
  slider.value=size
+ $('#colors').hidden=$('#tone').hidden=tab===NOSE
+ if(tab===NOSE)return
  if(tab===15)return lipSlider(index,color)
  const palette=shades[tab]|| (tab===0?['#422633','#824731','#d57940','#e5b874','#f5dca0','#e386a0','#9178ce']:['#ad74d5','#e890b2','#ce485e','#e7b45b','#69bda3','#6987bb','#423852'])
  for(const c of [null,...palette]){
@@ -137,7 +144,7 @@ function render(){
 let adjusting=false
 $('#size input').onchange=()=>{
  adjusting=false
- if(tab===13||tab===16)render()
+ if(tab===13||tab===16||tab===NOSE)render()
 }
 $('#size input').oninput=e=>{
  if(!adjusting)past.push(structuredClone(look))
@@ -150,7 +157,7 @@ $('#size input').oninput=e=>{
 $('#random').onclick=()=>change(()=>{
  const pick=n=>Math.floor(Math.random()*n)
  for(let k=4;k<groups.length;k++)if(k!==7)look[k][0]=-1
- for(const k of [0,1,2,3])select(k,pick(8))
+ for(const k of [0,1,2,3,NOSE])select(k,pick(8))
  if(pick(2))select(8+pick(3),pick(8))
  else {select(20+pick(7),pick(8));select(30+pick(3),pick(8))}
  for(const k of [4,5,11,12,13,14,15,33+pick(6),39+pick(4)])if(pick(2))select(k,pick(8))
@@ -192,7 +199,7 @@ $('#back').onclick=()=>{
  window.scrollTo(0,0)
 }
 async function start(){
- await Promise.all([atlas,jewels,...wigs,extras,portraits,...collections,...models.slice(1).map(m=>m.img)].map(img=>img.decode()))
+ await Promise.all([atlas,jewels,...wigs,extras,noses,portraits,...collections,...models.slice(1).map(m=>m.img)].map(img=>img.decode()))
  models.forEach((m,i)=>{
   const card=document.createElement('button')
   card.textContent=m.name

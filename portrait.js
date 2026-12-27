@@ -12,7 +12,7 @@ const hdFace=surface(560,560)
 const clampUnit=x=>Math.max(0,Math.min(1,x))
 // The atlas is a source of individual features only. No complete face is
 // ever drawn underneath them. Coordinates use eye spacing and lip height.
-const faceParts=['skin','nose','eyes','lips']
+const faceParts=['skin','eyes','lips']
 const featureBuffer=surface(560,560)
 let baseKey,portraitParts,previousFace
 function splitPortrait(f){
@@ -60,9 +60,8 @@ function splitPortrait(f){
   const lid=.31-.21*Math.max(0,-eyeX)**2-.03*eyeX*eyeX
   const eye=clampUnit((.96-Math.abs(eyeX))/.34)*
    clampUnit((dy+lid)/.093)*clampUnit((.46-dy-eyeX**2*.29)/.26)
-  const nose=clampUnit((.65-dx)/.34)*clampUnit((dy-.04)/.32)*clampUnit((.82-dy-.14*dx*dx)/.096)
   const lip=clampUnit((1.12-dx)/.29)*clampUnit((dy-.819+.16*dx)/.078)*clampUnit((1.38-dy-.29*dx*dx)/.126)
-  if(!eye&&!nose&&!lip)continue
+  if(!eye&&!lip)continue
   const r=source[a],g=source[a+1],b=source[a+2]
   const iris=clampUnit(2.6-4.8*eyeX*eyeX-35*dy*dy)*
    Math.max(clampUnit((42-r+g)/26),clampUnit(2-12*eyeX*eyeX-47*dy*dy))
@@ -76,11 +75,9 @@ function splitPortrait(f){
   for(let n=0;n<3;n++){
    const val=source[a+n],target=val*to[n]/from[n]
    if(eye)layers.eyes.data[a+n]=target+(val-target)*iris
-   if(nose)layers.nose.data[a+n]=target
    if(lip)layers.lips.data[a+n]=target+(val-target)*lipColor*.78
   }
   layers.eyes.data[a+3]=255*eye*eyeInk
-  layers.nose.data[a+3]=255*nose
   layers.lips.data[a+3]=255*lip
  }
  portraitParts=layers
@@ -121,15 +118,15 @@ function overlayFeature(c,layer){
  c.drawImage(featureBuffer.canvas,0,0)
 }
 function detailLayer(f){
- const key=[hero,tone(),...outfit[13],...outfit[14],...outfit[15],...outfit[16]].join('/')
+ const key=[hero,tone(),...outfit[NOSE],...outfit[13],...outfit[14],...outfit[15],...outfit[16]].join('/')
  if(key===previousFace)return hdFace.canvas
- const {skin,nose,eyes,lips}=splitPortrait(f)
+ const {skin,eyes,lips}=splitPortrait(f)
  const c=hdFace
  c.putImageData(skin,0,0)
  c.save()
  c.globalCompositeOperation='source-atop'
- overlayFeature(c,nose)
  overlayFeature(c,eyeLayer(eyes,f))
+ drawNose(c,f)
  overlayFeature(c,lipLayer(lips,f))
  c.restore()
  paintCosmetics(c,f,13)
@@ -225,4 +222,54 @@ function shapeEyes(p,f,index,color,includeAlpha=false){
    }
   }
  }
+}
+
+// Nose artwork is a relief map: apply its shadows and specular highlights
+// directly to the current complexion. The surrounding peach matte is neutral.
+const noses=new Image()
+noses.src='noses.png'
+const noseBrush=surface(320,240)
+const noseProfiles=[
+ // Centre x, nostril y, width relative to eye spacing, nostril height.
+ [222,349,1.71,.676],[666,333,1.57,.607],
+ [1109,350,1.86,.697],[1554,348,1.48,.67],
+ [222,789,1.68,.65],[666,789,1.75,.69],
+ [1109,777,1.46,.605],[1554,774,1.69,.66]
+]
+function drawNose(c,f){
+ const [index,,size]=outfit[NOSE]
+ const [cx,cy,width,level]=noseProfiles[index]
+ const h=10*(f.mouth-f.offset),scale=size/100
+ const w=Math.round(f.eye*10*width*scale)
+ const top=220+10*f.offset
+ const bottom=top+Math.round(h*.816)
+ const left=280-Math.floor(w/2)
+ const height=bottom-top
+ const span=cy-(index<4?0:444)
+ const vertical=h*(level+.08*(scale-1))/span
+ const brush=noseBrush
+ brush.clearRect(0,0,w,height)
+ brush.drawImage(noses,cx-217,cy-span,434,index<4?442:443,0,0,w,(index<4?442:443)*vertical)
+ const relief=brush.getImageData(0,0,w,height).data
+ const img=c.getImageData(left,top,w,height),p=img.data
+ for(let y=0;y<height;y++){
+  const t=y/h
+  const end=clampUnit((height-1-y)/(h*.1))
+  const fade=clampUnit(t/.25)*end
+  for(let x=0;x<w;x++){
+   const u=Math.abs(x/w-.5)*2
+   const j=4*(y*w+x)
+   const mask=fade*clampUnit((1-u)/.21)*clampUnit((.29+t*1.25-u)/.22)*relief[j+3]/255
+   if(!mask)continue
+   const light=(relief[j]*.25+relief[j+1]*.6+relief[j+2]*.15-203)
+   const shadow=Math.min(1,Math.max(0,-light/160))
+   const shine=clampUnit(light/49)
+   for(let n=0;n<3;n++){
+    const value=p[j+n]
+    const lit=value*(1-shadow*[.91,1.14,1.2][n])+(255-value)*shine*(.4+.55*shine)
+    p[j+n]+=(lit-value)*mask
+   }
+  }
+ }
+ c.putImageData(img,left,top)
 }
