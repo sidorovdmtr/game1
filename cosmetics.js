@@ -143,9 +143,13 @@ function pigmentHex(color,amount){
 }
 const cosmeticCanvas=surface(560,560)
 function paintCosmetics(target,f,k){
- const [index,,strength]=outfit[k]
+ // Default brows are a separate preset too, never baked into the skin.
+ const natural=k===16&&outfit[k][0]<0
+ const index=natural?[0,2,5,0,6,5,2][hero]:outfit[k][0]
  if(index<0)return
- const c=cosmeticCanvas,color=fabricColor(k,index)
+ const strength=natural?100:outfit[k][2]
+ const c=cosmeticCanvas,color=natural?
+  ['#522917','#452222','#301d18','#9e4826','#2d1b19','#271618','#805337'][hero]:fabricColor(k,index)
  c.clearRect(0,0,560,560)
  for(const side of [-1,1]){
   const rand=brushRandom(537+index*17+side)

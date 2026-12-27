@@ -10,71 +10,131 @@ const hatBuffer=surface(1280,1280)
 let portraitBounds
 const hdFace=surface(560,560)
 const clampUnit=x=>Math.max(0,Math.min(1,x))
-let previousFace
-function detailLayer(f){
- const lip=outfit[15][0],brows=outfit[16][0]>=0
- const key=[hero,...outfit[13],...outfit[16],...outfit[14],f.eye,f.mouth,f.offset,tone(),lip,outfit[15][1],brows].join('/')
- if(key===previousFace)return hdFace.canvas
- previousFace=key
+// The atlas is a source of individual features only. No complete face is
+// ever drawn underneath them. Coordinates use eye spacing and lip height.
+const faceParts=['skin','nose','eyes','lips']
+const featureBuffer=surface(560,560)
+let baseKey,portraitParts,previousFace
+function splitPortrait(f){
+ const key=hero+':'+tone()
+ if(key===baseKey)return portraitParts
  const [x,y,half,seam]=landmarksHD[hero]
  const sx=10*f.eye/half,sy=10*(f.mouth-f.offset)/(seam-y)
- const c=hdFace
+ const c=featureBuffer
  c.clearRect(0,0,560,560)
  c.drawImage(portraits,280-x*sx,220+10*f.offset-y*sy,portraits.width*sx,portraits.height*sy)
- const img=c.getImageData(0,0,560,560),p=img.data
- // These portraits contain a few baked-in side bangs. Borrow the
- // unobstructed temple from the opposite side before applying cosmetics.
- if([0,1,3,6].includes(hero)){
-  for(let row=0;row<200;row++){
-   const fade=clampUnit(((220+10*f.offset-row)/(f.mouth-f.offset)-4.5)/1.2)
-   for(let x=45;x<280;x++){
-    const a=4*(row*560+x),b=4*(row*560+559-x)
-    const amount=fade*clampUnit((p[b]-p[a])/28)
-    for(let n=0;n<3;n++)p[a+n]+=(p[b+n]-p[a+n])*amount
-   }
-  }
- }
- if(lip>0)sculptMouth(p,f,lip)
- if(brows)browBase(p,f)
+ const source=c.getImageData(0,0,560,560).data
+ const layers=Object.fromEntries(faceParts.map(name=>[name,c.createImageData(560,560)]))
  const from=skinRGB(defaults[hero]),to=skinRGB(tone())
- const browLight=[0,1,2].map(n=>{
-  let sum=0
-  for(let j=265;j<295;j++)sum+=p[(Math.round(220+10*f.offset-6*(f.mouth-f.offset))*560+j)*4+n]
-  return sum/30
- })
- const dye=lip>=0&&rgbOf(fabricColor(15,lip))
- for(let a=0;a<p.length;a+=4){
-  const u=Math.abs(a/4%560-280)/10,v=(Math.floor(a/2240)-220)/10
-  const dx=(u-f.eye)/f.eye,dy=(v-f.offset)/(f.mouth-f.offset)
-  const eye=clampUnit(2.6-4.8*dx*dx-35*dy*dy)*
-   Math.max(clampUnit((42-p[a]+p[a+1])/26),clampUnit(2-12*dx*dx-47*dy*dy))
-  const mouth=clampUnit(2.3-1.7*(u/f.eye)**2-23*(dy-1)**2)
-  const red=clampUnit((p[a+2]-p[a+1]+(p[a]-p[a+1])*.32-3)/13)
-  const lipMask=mouth*red*clampUnit((dy-.74)*15)
-  const cheek=clampUnit((v+2)/7)*clampUnit((f.mouth+4-v)/9)
-  const alpha=clampUnit((f.ear+cheek*2-u)/4)*clampUnit((v+22)/10)*clampUnit((f.mouth+10-v-u*.32)/5)
-
-  if(!alpha){p[a+3]=0;continue}
-  const ink=dye&&lipMask
-  const light=(p[a]*.35+p[a+1]*.5+p[a+2]*.15)
-  for(let n=0;n<3;n++){
-   // Remove the reference portrait's swept bangs above the brows.
-   const forehead=clampUnit((-dy-.5)*8)*clampUnit((u-2)/4)
-   const ref=browLight[n]
-   const val=p[a+n]+(ref*(1-.00065*u*u)-p[a+n])*forehead,target=val*to[n]/from[n]
-   let shade=val+(target-val)*(1-eye)*(1-lipMask*.78)
-   if(ink){
-    const gloss=light<128?dye[n]*light/128:dye[n]+(255-dye[n])*(light-128)/127
-    shade+=(gloss-shade)*ink
-   }
-   p[a+n]=shade
-  }
-  p[a+3]=255*alpha
+ // Calibrate diffuse skin from clear areas between the facial features.
+ function swatch(dx,dy){
+  const center=4*(Math.round(220+10*(f.offset+dy*(f.mouth-f.offset)))*560+Math.round(280+10*dx*f.eye))
+  return from.map((v,n)=>{
+   let sum=0
+   for(let j=-5;j<=5;j++)for(let k=-5;k<=5;k++)sum+=source[center+2240*j+4*k+n]
+   return sum/121*to[n]/v
+  })
  }
- if(outfit[14][0]>=0)shapeEyes(p,f,...outfit[14])
- c.putImageData(img,0,0)
+ const forehead=swatch(0,-.55),cheeks=swatch(.86,.5),chin=swatch(.63,1.26)
+ const rand=brushRandom(673+hero)
+ for(let a=0;a<source.length;a+=4){
+  const u=Math.abs(a/4%560-280)/10,v=(Math.floor(a/2240)-220)/10
+  const dx=u/f.eye,dy=(v-f.offset)/(f.mouth-f.offset)
+  const edge=clampUnit((f.ear+2-u)/5)*clampUnit((v+22)/10)*clampUnit((f.mouth+10-v-u*.32)/5)
+  if(!edge)continue
+  // The foundation contains only skin shading and fine grain.
+  const contour=1-.12*(u/f.ear)**2-.045*((v-3)/26)**2
+  const blush=clampUnit(1-((u-13)/12)**2-((v-9)/9)**2)
+  const grain=(rand()-.5)*5
+  const skin=layers.skin.data
+  for(let n=0;n<3;n++){
+   const lower=clampUnit((dy-.36)*1.12)
+   const light=forehead[n]+(chin[n]-forehead[n])*lower
+   skin[a+n]=light*contour+(cheeks[n]-light)*blush+grain
+  }
+  skin[a+3]=255*edge
+
+  const eyeX=dx-1
+  // Feather the perimeter of each feature. The upper lid stops below
+  // the original eyebrow and the lip contour stops below the nostrils.
+  const lid=.31-.21*Math.max(0,-eyeX)**2-.03*eyeX*eyeX
+  const eye=clampUnit((.96-Math.abs(eyeX))/.34)*
+   clampUnit((dy+lid)/.093)*clampUnit((.46-dy-eyeX**2*.29)/.26)
+  const nose=clampUnit((.65-dx)/.34)*clampUnit((dy-.04)/.32)*clampUnit((.82-dy-.14*dx*dx)/.096)
+  const lip=clampUnit((1.12-dx)/.29)*clampUnit((dy-.819+.16*dx)/.078)*clampUnit((1.38-dy-.29*dx*dx)/.126)
+  if(!eye&&!nose&&!lip)continue
+  const r=source[a],g=source[a+1],b=source[a+2]
+  const iris=clampUnit(2.6-4.8*eyeX*eyeX-35*dy*dy)*
+   Math.max(clampUnit((42-r+g)/26),clampUnit(2-12*eyeX*eyeX-47*dy*dy))
+  const red=clampUnit((b-g+(r-g)*.32-3)/13)
+  const lipColor=clampUnit(2.3-1.7*dx*dx-23*(dy-1)**2)*red*clampUnit((dy-.74)*15)
+  // Only lash and iris pixels reach full opacity at the upper edge.
+  // Fade surrounding eyelid skin into the foundation along an oval.
+  const dark=clampUnit((forehead[0]*.78-r*to[0]/from[0])/45)
+  const oval=clampUnit(1.7-2.4*eyeX*eyeX-14*dy*dy)
+  const eyeInk=Math.max(iris,dark,oval)
+  for(let n=0;n<3;n++){
+   const val=source[a+n],target=val*to[n]/from[n]
+   if(eye)layers.eyes.data[a+n]=target+(val-target)*iris
+   if(nose)layers.nose.data[a+n]=target
+   if(lip)layers.lips.data[a+n]=target+(val-target)*lipColor*.78
+  }
+  layers.eyes.data[a+3]=255*eye*eyeInk
+  layers.nose.data[a+3]=255*nose
+  layers.lips.data[a+3]=255*lip
+ }
+ portraitParts=layers
+ baseKey=key
+ return layers
+}
+function copyFeature(layer){
+ return new ImageData(layer.data.slice(),layer.width,layer.height)
+}
+function lipLayer(layer,f){
+ const [index]=outfit[15]
+ if(index<0)return layer
+ const painted=copyFeature(layer),p=painted.data,dye=rgbOf(fabricColor(15,index))
+ for(let a=0;a<p.length;a+=4){
+  if(!p[a+3])continue
+  const dx=Math.abs(a/4%560-280)/(10*f.eye)
+  const dy=(Math.floor(a/2240)-220-10*f.offset)/(10*(f.mouth-f.offset))
+  const red=clampUnit((p[a+2]-p[a+1]+(p[a]-p[a+1])*.32-3)/13)
+  const ink=clampUnit(2.3-1.7*dx*dx-23*(dy-1)**2)*red*clampUnit((dy-.74)*15)
+  const light=p[a]*.35+p[a+1]*.5+p[a+2]*.15
+  for(let n=0;n<3;n++){
+   const gloss=light<128?dye[n]*light/128:dye[n]+(255-dye[n])*(light-128)/127
+   p[a+n]+=(gloss-p[a+n])*ink
+  }
+ }
+ if(index>0)sculptMouth(p,f,index)
+ return painted
+}
+function eyeLayer(layer,f){
+ const [index,color]=outfit[14]
+ if(index<0)return layer
+ const painted=copyFeature(layer)
+ shapeEyes(painted.data,f,index,color,true)
+ return painted
+}
+function overlayFeature(c,layer){
+ featureBuffer.putImageData(layer,0,0)
+ c.drawImage(featureBuffer.canvas,0,0)
+}
+function detailLayer(f){
+ const key=[hero,tone(),...outfit[13],...outfit[14],...outfit[15],...outfit[16]].join('/')
+ if(key===previousFace)return hdFace.canvas
+ const {skin,nose,eyes,lips}=splitPortrait(f)
+ const c=hdFace
+ c.putImageData(skin,0,0)
+ c.save()
+ c.globalCompositeOperation='source-atop'
+ overlayFeature(c,nose)
+ overlayFeature(c,eyeLayer(eyes,f))
+ overlayFeature(c,lipLayer(lips,f))
+ c.restore()
  paintCosmetics(c,f,13)
  paintCosmetics(c,f,16)
+ previousFace=key
  return c.canvas
 }
 function drawPortrait(){
@@ -117,39 +177,13 @@ function sculptMouth(p,f,index){
    const sy=Math.min(558,y+Math.max(-.175-.1*Math.abs(u)-v,(v+curve-seam)/h+seam-v)*ry*edge)
    const j=(Math.floor(sy)*560+Math.floor(sx))*4
    const ax=sx%1,ay=sy%1
-   for(let n=0;n<3;n++){
+   for(let n=0;n<4;n++){
     const a=j+n
     p[4*(y*560+x)+n]=(1-ay)*(src[a]*(1-ax)+src[a+4]*ax)+ay*(src[a+2240]*(1-ax)+src[a+2244]*ax)
    }
   }
  }
 }
-// Fill the original brow with skin sampled from the same HD forehead,
-// before the complexion pass. Keep the portrait alpha independent of makeup.
-function browBase(p,f){
- const src=p.slice(),eyeY=220+f.offset*10,h=(f.mouth-f.offset)*10
- // Follow the arch from the nose bridge to each temple. Use the same
- // vertical coordinate as the repaired pixel so the lighting stays continuous.
- for(let y=0;y<eyeY-.18*h;y++){
-  const v=(eyeY-y)/h
-  for(let x=0;x<560;x++){
-   const dx=Math.abs(x-280)/(10*f.eye)
-   const arc=.51-.06*(dx-1.23)**2
-   const extent=clampUnit((v-arc+.24)/.08)*clampUnit((arc+.36-v)/.11)*clampUnit((dx-.16)/.14)*clampUnit((1.94-dx)/.36)
-   if(!extent)continue
-   const j=4*(y*560+x)
-   const center=4*(y*560+280)
-   const ref=center+4*((x*37+y*17)%35-17)
-   const side=1-.12*dx*dx
-   const weight=extent*clampUnit((src[center]*side-src[j]+19)/30)
-   for(let n=0;n<3;n++){
-    const sample=(src[ref+n]+src[center-20+n]+src[center+20+n]+src[ref+12+n])/4
-    p[j+n]+=(sample*side-p[j+n])*weight
-   }
-  }
- }
-}
-
 // Width, upper and lower lid opening, outer corner lift, inner corner lift.
 // Coordinates are relative to each pupil, mirrored for the other eye.
 const eyeShapes=[
